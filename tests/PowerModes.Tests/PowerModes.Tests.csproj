@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0-windows</TargetFramework>
@@ -21,6 +21,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\PowerModes.Core\PowerModes.Core.csproj" />
     <ProjectReference Include="..\..\src\PowerModes.Service\PowerModes.Service.csproj" />
+    <ProjectReference Include="..\..\src\PowerModes.Tray\PowerModes.Tray.csproj" />
   </ItemGroup>
 
 </Project>

@@ -6,5 +6,6 @@
 - [x] Add isolated simulation fixtures, controller tests, offline WPF renders and preview launcher.
 - [x] Implement gated service adapters, CPU-only LHM, GPU engine activity gate, NVML opt-in, reversible preferences, startup and owner-run deployment scripts.
 - [x] Build, format, run tests, inspect WPF screenshots and exercise the dry-run service.
+- [x] Add persistent Russian and English language selection, symbols for the five modes, native application icons and checks for both languages.
 - [ ] Owner acceptance of elevated installation, limits, sleep, cold/hybrid boot, service recovery, GPU gate, sensor readings, game-specific choices and restoration. See README.
 - [ ] Determine whether firmware exposes a usable Fn+backtick event. Keep Ctrl+Alt+backtick available.

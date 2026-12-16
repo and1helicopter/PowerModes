@@ -4,28 +4,33 @@ namespace PowerModes.Tray;
 
 public sealed partial class SettingsWindow
 {
-    private void ModePage(ModeView mode)
+    // Preserve even partially typed numbers while the translated controls are rebuilt.
+    private sealed record ModeDraft(string Temperature, string Watts, string Peak, bool Boost, string Frequency, bool Battery);
+    private Func<ModeDraft>? _readMode;
+    private Func<BehaviorSettings>? _readBehavior;
+
+    private void ModePage(ModeView mode, ModeDraft? draft)
     {
         var value = _app.State.Config.Modes[mode.Id];
         var defaults = ModeSettings.Defaults[mode.Id];
-        _useMode = Ui.Action("Включить", async (_, _) => await _app.Send(new("setMode", mode.Id)));
+        _useMode = Ui.Action(S.Activate, async (_, _) => await _app.Send(new("setMode", mode.Id)));
         _useMode.Padding = new(12, 5, 12, 5);
-        Head(mode.Name, mode.Description, _useMode, mode.Color);
+        Head(mode.Name, mode.Description, _useMode, mode);
 
         TextBlock Default(string text)
         {
-            var label = Ui.Text("по умолч. " + text, 12, "Muted");
+            var label = Ui.Text(Locale.Format(S.DefaultValue, text), 12, "Muted");
             label.Width = 105;
             label.TextAlignment = TextAlignment.Right;
             return label;
         }
-        TextBox Number(string name, string hint, int number, int standard, string suffix)
+        TextBox Number(string name, string hint, string number, int standard, string suffix)
         {
             var box = new TextBox
             {
                 Width = 76,
                 Height = 33,
-                Text = number.ToString(),
+                Text = number,
                 FontSize = 15,
                 MaxLength = 5,
                 TextAlignment = TextAlignment.Right,
@@ -52,7 +57,7 @@ public sealed partial class SettingsWindow
         {
             var check = new CheckBox { IsChecked = enabled, IsEnabled = editable };
             Ui.Label(check, title);
-            var standardText = Default(standard ? "вкл" : "выкл");
+            var standardText = Default(standard ? S.On : S.Off);
             void Highlight() => standardText.Foreground = Ui.Brush(check.IsChecked != standard ? "Accent" : "Muted");
             Highlight();
             check.Click += (_, _) => { Highlight(); Changed(); };
@@ -60,25 +65,26 @@ public sealed partial class SettingsWindow
             return check;
         }
 
-        var temp = Number("Предел температуры CPU", "От 40 до 80 °C", value.TemperatureLimitC, defaults.TemperatureLimitC, "°C");
-        var watts = Number("Длительная мощность", "STAPM / Slow · от 5 до 65 Вт", value.SustainedWatts, defaults.SustainedWatts, "Вт");
-        var peak = Number("Пиковая мощность", "Кратковременная нагрузка · до 65 Вт", value.PeakWatts, defaults.PeakWatts, "Вт");
-        var boost = Switch("Буст", "Частота выше базовых 3,8 ГГц", value.BoostEnabled, defaults.BoostEnabled);
-        var freq = Number("Макс. частота CPU", "800–5400 МГц или 0 без ограничения", value.MaximumFrequencyMhz, defaults.MaximumFrequencyMhz, "МГц");
-        var battery = Switch("Разрешить от батареи", mode.Id switch
+        var temp = Number(S.Temperature, S.TemperatureHint, draft?.Temperature ?? value.TemperatureLimitC.ToString(), defaults.TemperatureLimitC, "°C");
+        var watts = Number(S.Sustained, S.SustainedHint, draft?.Watts ?? value.SustainedWatts.ToString(), defaults.SustainedWatts, S.Watt);
+        var peak = Number(S.Peak, S.PeakHint, draft?.Peak ?? value.PeakWatts.ToString(), defaults.PeakWatts, S.Watt);
+        var boost = Switch(S.Boost, S.BoostHint, draft?.Boost ?? value.BoostEnabled, defaults.BoostEnabled);
+        var freq = Number(S.Frequency, S.FrequencyHint, draft?.Frequency ?? value.MaximumFrequencyMhz.ToString(), defaults.MaximumFrequencyMhz, S.MHz);
+        var battery = Switch(S.AllowBattery, mode.Id switch
         {
-            PowerMode.Idle => "Этот режим доступен всегда",
-            PowerMode.Max => "Для этого режима требуется питание от сети",
-            _ => "Доступность режима при отключении питания"
-        }, value.AllowedOnBattery, defaults.AllowedOnBattery, mode.Id is not (PowerMode.Idle or PowerMode.Max));
+            PowerMode.Idle => S.AlwaysAvailable,
+            PowerMode.Max => S.NeedsAC,
+            _ => S.BatteryHint
+        }, draft?.Battery ?? value.AllowedOnBattery, defaults.AllowedOnBattery, mode.Id is not (PowerMode.Idle or PowerMode.Max));
 
-        Footer("Сбросить режим", async (_, _) => await Save(new("resetMode", mode.Id), "Исходные значения восстановлены"));
-        Footer("Сохранить", async (_, _) =>
+        _readMode = () => new(temp.Text, watts.Text, peak.Text, boost.IsChecked == true, freq.Text, battery.IsChecked == true);
+        Footer(S.ResetMode, Icons.Reset, async (_, _) => await Save(new("resetMode", mode.Id), S.ResetDone));
+        Footer(S.Save, Icons.Save, async (_, _) =>
         {
-            if (!int.TryParse(temp.Text, out var t) || t is < 40 or > 80) { Invalid(temp, "Температура от 40 до 80 °C"); return; }
-            if (!int.TryParse(watts.Text, out var w) || w is < 5 or > 65) { Invalid(watts, "Мощность от 5 до 65 Вт"); return; }
-            if (!int.TryParse(peak.Text, out var p) || p < w || p > 65) { Invalid(peak, $"Пиковая мощность от {w} до 65 Вт"); return; }
-            if (!int.TryParse(freq.Text, out var f) || (f != 0 && f is < 800 or > 5400)) { Invalid(freq, "Допустимо 0 или 800–5400 МГц"); return; }
+            if (!int.TryParse(temp.Text, out var t) || t is < 40 or > 80) { Invalid(temp, S.BadTemperature); return; }
+            if (!int.TryParse(watts.Text, out var w) || w is < 5 or > 65) { Invalid(watts, S.BadPower); return; }
+            if (!int.TryParse(peak.Text, out var p) || p < w || p > 65) { Invalid(peak, Locale.Format(S.BadPeak, w)); return; }
+            if (!int.TryParse(freq.Text, out var f) || (f != 0 && f is < 800 or > 5400)) { Invalid(freq, S.BadFrequency); return; }
             await Save(new("saveModeSettings", mode.Id, new(t, w, p, boost.IsChecked == true, f, battery.IsChecked == true)));
         }, true);
     }
@@ -91,20 +97,20 @@ public sealed partial class SettingsWindow
         field.SelectAll();
     }
 
-    private void BehaviorPage()
+    private void BehaviorPage(BehaviorSettings? draft)
     {
-        var behavior = _app.State.Config.Behavior;
-        Head("Поведение", "Запуск Windows, питание и уведомления.");
+        var behavior = draft ?? _app.State.Config.Behavior;
+        Head(S.Behavior, S.BehaviorHint);
         var startup = new CheckBox { IsChecked = behavior.StartWithWindows };
         var boot = Ui.Choose(behavior.ModeAfterBoot);
         var notifications = new CheckBox { IsChecked = behavior.Notifications };
-        Ui.Label(startup, "Запускать вместе с Windows");
-        Ui.Label(boot, "Режим после включения");
-        Ui.Label(notifications, "Уведомления при смене режима");
-        Field("Запускать вместе с Windows", _app.State.Simulated ? "В симуляции автозапуск Windows не меняется" : "Открывать в области уведомлений", startup);
-        Field("Режим после включения", "После сна сохраняется предыдущий режим", boot);
-        Field("Уведомления при смене режима", "Показывать в углу экрана на 2 секунды", notifications);
-        Field("Переключить режим по кругу", "Изменить в разделе «Горячие клавиши»", Ui.Action(Ui.KeyName(behavior.Binding), (_, _) =>
+        Ui.Label(startup, S.Startup);
+        Ui.Label(boot, S.BootMode);
+        Ui.Label(notifications, S.Notifications);
+        Field(S.Startup, _app.State.Simulated ? S.StartupPreview : S.StartupHint, startup);
+        Field(S.BootMode, S.BootHint, boot);
+        Field(S.Notifications, S.NotificationHint, notifications);
+        Field(S.CycleModes, S.ChangeHotkey, Ui.Action(Ui.KeyName(behavior.Binding), (_, _) =>
         {
             if (_dirty) AskToDiscard(6);
             else Navigate(6);
@@ -112,34 +118,35 @@ public sealed partial class SettingsWindow
         startup.Click += (_, _) => Changed();
         notifications.Click += (_, _) => Changed();
         boot.SelectionChanged += (_, _) => Changed();
-        Footer("Сохранить", async (_, _) => await Save(new("saveBehavior", Behavior: behavior with
+        _readBehavior = () => behavior with
         {
             StartWithWindows = startup.IsChecked == true,
             Notifications = notifications.IsChecked == true,
             ModeAfterBoot = (PowerMode)boot.SelectedIndex
-        })), true);
+        };
+        Footer(S.Save, Icons.Save, async (_, _) => await Save(new("saveBehavior", Behavior: _readBehavior())), true);
     }
 
     private Hotkey _newKey = new();
     private Button? _keyButton;
 
-    private void HotkeysPage()
+    private void HotkeysPage(bool keepChanges)
     {
         var behavior = _app.State.Config.Behavior;
-        _newKey = behavior.Binding;
-        Head("Горячие клавиши", "Переключайте режимы по кругу, даже когда панель закрыта.");
+        if (!keepChanges) _newKey = behavior.Binding;
+        Head(S.Hotkeys, S.HotkeysHint);
         _keyButton = Ui.Action(Ui.KeyName(_newKey), (_, _) =>
         {
             _capturing = true;
             _app.SetCapture(true);
-            _keyButton!.Content = "Нажмите клавиши…";
+            _keyButton!.Content = S.PressKeys;
             _keyButton.Focus();
-            Notice("Esc отменяет ввод");
+            Notice(S.CancelCapture);
         });
         _keyButton.FontFamily = Ui.Resource<FontFamily>("Numbers");
         _keyButton.MinWidth = 169;
         _keyButton.LostKeyboardFocus += (_, _) => EndCapture();
-        Field("Переключить режим", "Нажмите кнопку и введите новое сочетание", _keyButton);
+        Field(S.SwitchMode, S.HotkeyHint, _keyButton);
         var order = new System.Windows.Controls.Primitives.UniformGrid { Columns = 5, Margin = new(0, 24, 0, 13) };
         foreach (var mode in ModeView.All)
         {
@@ -152,18 +159,18 @@ public sealed partial class SettingsWindow
                 CornerRadius = new(6),
                 Margin = new(3, 0, 3, 0),
                 Padding = new(0, 11, 0, 11),
-                Child = new StackPanel { Children = { Ui.Dot(mode.Color, 13), label } }
+                Child = new StackPanel { Children = { mode.Icon(22), label } }
             });
         }
         Page.Children.Add(order);
-        var hint = Ui.Text("При работе от батареи недоступные режимы пропускаются.\n\nКлавиша Fn на этом ноутбуке пока не проверена. Вместо неё используется Ctrl + Alt + Ё (клавиша под Esc). Обычное нажатие Ё остаётся свободным.", 13, "Muted");
+        var hint = Ui.Text(S.KeyDetails, 13, "Muted");
         hint.TextWrapping = TextWrapping.Wrap;
         Page.Children.Add(hint);
-        Footer("По умолчанию", (_, _) => { _newKey = new(); _keyButton.Content = Ui.KeyName(_newKey); Changed(); });
-        Footer("Сохранить", async (_, _) =>
+        Footer(S.ResetShortcut, Icons.Reset, (_, _) => { _newKey = new(); _keyButton.Content = Ui.KeyName(_newKey); Changed(); });
+        Footer(S.Save, Icons.Save, async (_, _) =>
         {
             EndCapture();
-            if (!_app.CanRegister(_newKey)) { Notice("Сочетание уже занято", "Danger"); return; }
+            if (!_app.CanRegister(_newKey)) { Notice(S.ShortcutBusy, "Danger"); return; }
             await Save(new("saveBehavior", Behavior: behavior with { Shortcut = _newKey }));
         }, true);
     }
@@ -180,7 +187,7 @@ public sealed partial class SettingsWindow
         if (key is Key.LeftAlt or Key.RightAlt or Key.LeftCtrl or Key.RightCtrl or Key.LeftShift or Key.RightShift or Key.LWin or Key.RWin) return;
         if (key == Key.Escape) { EndCapture(); Notice(""); return; }
         var combo = new Hotkey((int)Keyboard.Modifiers, KeyInterop.VirtualKeyFromKey(key));
-        if (!combo.Valid) { Notice("Нужны модификатор и буква, цифра или F-клавиша", "Danger"); return; }
+        if (!combo.Valid) { Notice(S.BadShortcut, "Danger"); return; }
         _newKey = combo;
         EndCapture();
         Changed();

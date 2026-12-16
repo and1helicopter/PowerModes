@@ -18,29 +18,15 @@ public sealed partial class SettingsWindow : Window
     private bool _capturing;
     private readonly Dictionary<AppRule, TextBlock> _indicators = new();
     private AppRule[] _shownRules = [];
-    private readonly string[] _groups = ["Приложения", "Горячие клавиши", "Поведение"];
+    private readonly DrawingImage _battery = Icons.Drawing(Icons.Battery, Ui.Brush("Muted"));
+    private readonly DrawingImage _plug = Icons.Drawing(Icons.Plug, Ui.Brush("Muted"));
 
     public SettingsWindow(App app)
     {
         InitializeComponent();
         _app = app;
         _online = app.Online;
-        foreach (var caption in new[] { "CPU", "NVIDIA GPU", "Видеопамять", "Мощность CPU", "Частота CPU", "Мощность GPU" })
-        {
-            var number = Ui.Text("", 15, bold: true);
-            number.FontFamily = Ui.Resource<FontFamily>("Numbers");
-            _numbers.Add(number);
-            Readings.Children.Add(new StackPanel
-            {
-                Margin = new(0, 0, 20, 0),
-                Children = { Ui.Text(caption, 12, "Muted"), number }
-            });
-        }
-        Group("Режимы");
-        foreach (var mode in ModeView.All) Nav(mode.Name, Ui.Dot(mode.Color, 11));
-        Group("Общие");
-        string[] glyphs = ["\uE71D", "\uE765", "\uE713"];
-        for (int i = 0; i < _groups.Length; i++) Nav(_groups[i], Ui.Glyph(glyphs[i], 16));
+        BuildChrome();
         Navigate((int)_app.State.Decision.EffectiveMode);
         PreviewKeyDown += OnKey;
         Closing += (_, e) =>
@@ -55,6 +41,57 @@ public sealed partial class SettingsWindow : Window
         };
         Closed += (_, _) => _app.SetCapture(false);
         SizeChanged += (_, _) => Supply.Visibility = ActualHeight < 546 ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void ChangeLanguage(object sender, RoutedEventArgs args)
+    {
+        if (_busy || sender is not Button { Tag: string code } || (code == "en") == Locale.English) return;
+        if (!_app.ChangeLanguage(code)) { Notice(S.LanguageError, "Danger"); return; }
+        var offset = Scroller.VerticalOffset;
+        BuildChrome();
+        Navigate(_index, keepChanges: true);
+        Scroller.ScrollToVerticalOffset(offset);
+    }
+
+    private void BuildChrome()
+    {
+        Title = $"PowerModes — {S.Settings}";
+        SettingsTitle.Text = S.Settings;
+        MinimizeButton.ToolTip = S.Minimize;
+        CloseButton.ToolTip = S.HideTray;
+        Ui.Label(MinimizeButton, S.Minimize);
+        Ui.Label(CloseButton, S.HideTray);
+        LanguageIcon.Source = Icons.Drawing(Icons.Globe, Ui.Brush("Muted"));
+        Languages.ToolTip = S.ChooseLanguage;
+        Ui.Label(Languages, S.ChooseLanguage);
+        foreach (var button in new[] { Russian, English })
+        {
+            var selected = (button == English) == Locale.English;
+            button.Background = selected ? Ui.Brush("Accent") : Brushes.Transparent;
+            button.Foreground = Ui.Brush(selected ? "AccentInk" : "Muted");
+            button.FontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal;
+        }
+        _nav.Clear();
+        _numbers.Clear();
+        Readings.Children.Clear();
+        Navigation.Children.Clear();
+        foreach (var caption in new[] { "CPU", "NVIDIA GPU", S.VideoMemory, S.CpuPower, S.CpuClock, S.GpuPower })
+        {
+            var number = Ui.Text("", 15, bold: true);
+            number.FontFamily = Ui.Resource<FontFamily>("Numbers");
+            _numbers.Add(number);
+            Readings.Children.Add(new StackPanel
+            {
+                Margin = new(0, 0, 20, 0),
+                Children = { Ui.Text(caption, 12, "Muted"), number }
+            });
+        }
+        Group(S.Modes);
+        foreach (var mode in ModeView.All) Nav(mode.Name, mode.Icon());
+        Group(S.General);
+        Nav(S.Apps, Icons.Icon(Icons.Grid));
+        Nav(S.Hotkeys, Icons.Icon(Icons.Keyboard));
+        Nav(S.Behavior, Icons.Icon(Icons.Sliders));
     }
 
     private void Group(string title)
@@ -88,10 +125,9 @@ public sealed partial class SettingsWindow : Window
     private void AskToDiscard(int? target)
     {
         _pending = target;
-        Feedback.Text = "Есть несохранённые изменения.";
-        Feedback.Foreground = Ui.Brush("Accent");
+        Notice(S.Unsaved, "Accent");
         if (Actions.Children.OfType<Button>().Any(b => b.Tag is "discard")) return;
-        var drop = Ui.Action("Не сохранять", (_, _) =>
+        var drop = Ui.Action(S.Discard, (_, _) =>
         {
             _dirty = false;
             if (_pending is { } index) Navigate(index);
@@ -101,16 +137,24 @@ public sealed partial class SettingsWindow : Window
         Actions.Children.Insert(0, drop);
     }
 
-    internal void Navigate(int index)
+    internal void Navigate(int index, bool keepChanges = false)
     {
         EndCapture();
+        var restore = keepChanges && _dirty && _index == index;
+        var discard = restore && Actions.Children.OfType<Button>().Any(b => b.Tag is "discard");
+        var pending = _pending;
+        var modeDraft = restore ? _readMode?.Invoke() : null;
+        var behaviorDraft = restore ? _readBehavior?.Invoke() : null;
+        _readMode = null;
+        _readBehavior = null;
+        _keyButton = null;
         _index = index;
         _dirty = false;
         _pending = null;
         _useMode = null;
         _indicators.Clear();
         Scroller.ScrollToTop();
-        Feedback.Text = "";
+        Notice("");
         Actions.Children.Clear();
         Page.Children.Clear();
         for (var i = 0; i < _nav.Count; i++)
@@ -120,10 +164,12 @@ public sealed partial class SettingsWindow : Window
             nav.Foreground = Ui.Brush(i == index ? "Accent" : "Ink");
             ((Border)((Grid)nav.Parent).Children[1]).Background = i == index ? Ui.Brush("Accent") : null;
         }
-        if (index < 5) ModePage(ModeView.All[index]);
+        if (index < 5) ModePage(ModeView.All[index], modeDraft);
         else if (index == 5) AppsPage();
-        else if (index == 6) HotkeysPage();
-        else BehaviorPage();
+        else if (index == 6) HotkeysPage(restore);
+        else BehaviorPage(behaviorDraft);
+        if (restore) Changed();
+        if (discard) AskToDiscard(pending);
         Refresh();
     }
 
@@ -139,25 +185,26 @@ public sealed partial class SettingsWindow : Window
                 return;
             }
         }
-        Actions.IsEnabled = !_busy;
+        Actions.IsEnabled = Languages.IsEnabled = !_busy;
         foreach (var button in Actions.Children.OfType<Button>())
             button.IsEnabled = _online || button.Tag is "discard";
         var mode = ModeView.For(state.Decision.EffectiveMode);
         var s = state.Sensors ?? new();
         Badge.Visibility = !state.Simulated && _app.Online ? Visibility.Collapsed : Visibility.Visible;
-        BadgeText.Text = _app.Online ? "Симуляция" : "Нет связи";
+        Badge.ToolTip = _app.Online ? S.SimulationInfo : S.ServiceOffline;
+        BadgeText.Text = _app.Online ? S.Simulation : S.Offline;
         _numbers[0].Text = $"{Ui.Degrees(s.CpuTemperatureC)} / {state.Config.Modes[mode.Id].TemperatureLimitC}°";
-        _numbers[1].Text = s.NvidiaActive == false ? "спит" : Ui.Degrees(s.GpuTemperatureC);
-        _numbers[2].Text = s.NvidiaActive == false ? "спит" : Ui.Degrees(s.VramTemperatureC);
+        _numbers[1].Text = s.NvidiaActive == false ? S.Asleep : Ui.Degrees(s.GpuTemperatureC);
+        _numbers[2].Text = s.NvidiaActive == false ? S.Asleep : Ui.Degrees(s.VramTemperatureC);
         _numbers[3].Text = Ui.Watts(s.CpuWatts);
         _numbers[4].Text = Ui.Frequency(s.CpuMhz);
         _numbers[5].Text = Ui.Watts(s.GpuWatts);
-        ModeDot.Fill = _app.Online ? mode.Color : Ui.Brush("Edge");
-        ActiveMode.Text = _app.Online ? mode.Name : "Нет связи";
-        Reason.Text = _app.Online ? state.Decision.Reason : "Ожидание службы";
+        ModeSymbol.Source = _app.Online ? mode.Symbol : null;
+        ActiveMode.Text = _app.Online ? mode.Name : S.Offline;
+        Reason.Text = _app.Online ? Locale.ServiceText(state.Decision.Reason) : S.Waiting;
         Reason.ToolTip = Reason.Text;
-        PowerIcon.Text = state.OnBattery ? "\uE83F" : "\uE945";
-        SourceName.Text = state.OnBattery ? "От батареи" : "Питание от сети";
+        PowerIcon.Source = state.OnBattery ? _battery : _plug;
+        SourceName.Text = state.OnBattery ? S.BatteryPower : S.AcPower;
         AlertText.Text = _app.Message;
         Alert.Visibility = string.IsNullOrEmpty(AlertText.Text) ? Visibility.Collapsed : Visibility.Visible;
         if (_useMode != null)
@@ -165,8 +212,8 @@ public sealed partial class SettingsWindow : Window
             var can = ModeEngine.CanSelect((PowerMode)_index, state.OnBattery, state.Config.Modes);
             var active = (int)mode.Id == _index;
             _useMode.IsEnabled = !active && can && _app.Online && !_dirty;
-            _useMode.Content = active ? "Активен" : !can ? "Только от сети" : "Включить";
-            _useMode.ToolTip = _dirty ? "Сначала сохраните изменения" : null;
+            _useMode.Content = active ? S.Active : !can ? S.OnlyAC : S.Activate;
+            _useMode.ToolTip = _dirty ? S.SaveFirst : null;
         }
         if (_index == 5 && !_busy && !_dirty && !_shownRules.SequenceEqual(state.Config.Rules))
         {
@@ -176,18 +223,18 @@ public sealed partial class SettingsWindow : Window
         foreach (var (rule, indicator) in _indicators)
         {
             var running = state.Running.Contains(rule.ExecutablePath ?? rule.Name, StringComparer.OrdinalIgnoreCase);
-            indicator.Text = running ? "●  запущено" : rule.ExecutablePath == null ? "Ждёт запуска" : Path.GetFileName(rule.ExecutablePath);
+            indicator.Text = running ? S.Running : rule.ExecutablePath == null ? S.Pending : Path.GetFileName(rule.ExecutablePath);
             indicator.Foreground = Ui.Brush(running ? "Good" : "Muted");
         }
     }
 
-    private void Head(string title, string description, FrameworkElement? extra = null, Brush? dot = null)
+    private void Head(string title, string description, FrameworkElement? extra = null, ModeView? mode = null)
     {
         var row = new DockPanel();
         if (extra != null) { DockPanel.SetDock(extra, Dock.Right); row.Children.Add(extra); }
-        if (dot != null)
+        if (mode != null)
         {
-            var mark = Ui.Dot(dot, 13);
+            var mark = mode.Icon(24);
             mark.Margin = new(0, 1, 11, 0);
             row.Children.Add(mark);
         }
@@ -218,9 +265,9 @@ public sealed partial class SettingsWindow : Window
         });
     }
 
-    private Button Footer(string name, RoutedEventHandler handler, bool primary = false)
+    private Button Footer(string name, string icon, RoutedEventHandler handler, bool primary = false)
     {
-        var button = Ui.Action(name, handler, primary ? "Primary" : null);
+        var button = Ui.Action(Icons.Caption(icon, name, primary), handler, primary ? "Primary" : null);
         button.Margin = new(8, 0, 0, 0);
         Ui.Label(button, name);
         Actions.Children.Add(button);
@@ -239,25 +286,25 @@ public sealed partial class SettingsWindow : Window
     {
         _dirty = true;
         if (_useMode != null) _useMode.IsEnabled = false;
-        Notice("Есть изменения", "Accent");
+        Notice(S.Changes, "Accent");
     }
 
-    private async Task<bool> Save(Request request, string message = "Сохранено", bool reload = true)
+    private async Task<bool> Save(Request request, string? message = null, bool reload = true)
     {
         if (_busy) return false;
         _busy = true;
-        Page.IsEnabled = Actions.IsEnabled = false;
-        Notice("Сохранение…");
+        Page.IsEnabled = Actions.IsEnabled = Languages.IsEnabled = false;
+        Notice(S.Saving);
         var ok = await _app.Send(request);
-        Page.IsEnabled = Actions.IsEnabled = true;
+        Page.IsEnabled = Actions.IsEnabled = Languages.IsEnabled = true;
         _busy = false;
         if (ok)
         {
             _dirty = false;
             if (reload) Navigate(_pending ?? _index);
-            Notice(message, "Good");
+            Notice(message ?? S.Saved, "Good");
         }
-        else Notice("Не удалось сохранить", "Danger");
+        else Notice(S.SaveFailed, "Danger");
         return ok;
     }
 

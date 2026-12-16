@@ -9,4 +9,4 @@ global using System.Windows.Controls;
 global using System.Windows.Media;
 global using PowerModes.Core;
 global using Forms = System.Windows.Forms;
-global using Shape = System.Windows.Shapes;
+global using S = PowerModes.Tray.Strings;

@@ -23,6 +23,7 @@ public partial class App : Application
     private Hotkey? _registered;
     private bool _capturing;
     private bool _preview = true;
+    private string _languageFile = null!;
     private EventWaitHandle? _wake;
     private RegisteredWaitHandle? _listen;
     private PowerMode? _iconMode;
@@ -34,8 +35,8 @@ public partial class App : Application
     private bool _first = true;
     public bool Online { get; private set; }
     public bool Exiting { get; private set; }
-    public string? Message => _error ?? State.Warning ?? _prefError ?? _conflict ??
-        (Online && _registered == null && !_capturing ? "Горячая клавиша занята. Выберите другое сочетание." : null);
+    public string? Message => _error ?? (State.Warning is { } warning ? Locale.ServiceText(warning) : null) ?? _prefError ?? _conflict ??
+        (Online && _registered == null && !_capturing ? S.HotkeyTaken : null);
     public Status State { get; private set; } =
         new(Configuration.Fresh(), new(PowerMode.Idle, PowerMode.Idle, ""), false, [], null, true);
 
@@ -51,12 +52,14 @@ public partial class App : Application
         }
 #endif
         _preview = !e.Args.Contains("--installed") || !UserPreferences.InstalledHere;
+        _languageFile = Locale.FilePath(_preview);
+        Locale.Apply(Locale.Read(_languageFile));
         State = State with { Simulated = _preview };
         _prefs = new(_preview);
         if (!_preview && e.Args.Contains("--restore-user"))
         {
             try { _prefs.Restore(); Shutdown(); }
-            catch (Exception error) { MessageBox.Show(error.Message, "PowerModes"); Shutdown(1); }
+            catch (Exception error) { Debug.WriteLine(error); MessageBox.Show(S.RestoreError, "PowerModes"); Shutdown(1); }
             return;
         }
         _wake = new(false, EventResetMode.AutoReset, @"Local\PowerModes.Tray." + (_preview ? "Preview" : "Legion"), out var first);
@@ -80,6 +83,20 @@ public partial class App : Application
         if (e.Args.Contains("--settings") || e.Args.Length == 0) OpenSettings();
         if (e.Args.Contains("--flyout")) _flyout.Open(false);
         _poll.Start();
+    }
+
+    internal bool ChangeLanguage(string code)
+    {
+        if (!Locale.Save(_languageFile, code)) return false;
+        Locale.Apply(code);
+        _error = Online ? null : _preview ? S.PreviewOffline : S.Reconnecting;
+        if (_prefError != null) _prefError = S.PrefsError;
+        _conflict = null;
+        _checkConflict = 0;
+        _toast?.Close();
+        _flyout.ReloadLanguage();
+        UpdateIcon();
+        return true;
     }
 
     public void ExitTray()
@@ -112,7 +129,7 @@ public partial class App : Application
             var reply = await Exchange(request with { Sensors = VisibleReadings });
             if (reply.State == null || reply.State.Simulated != _preview)
             {
-                _error = reply.Error ?? "Служба вернула несовместимые данные.";
+                _error = reply.Error is { } error ? Locale.ServiceText(error) : S.InvalidReply;
                 return false;
             }
             var previous = State;
@@ -131,7 +148,11 @@ public partial class App : Application
                 previous.Config.Behavior.StartWithWindows != state.Config.Behavior.StartWithWindows || _prefError != null)
             {
                 try { _prefs.Sync(state.Config); _prefError = null; }
-                catch (Exception ex) { _prefError = "Настройки Windows не применены. " + ex.Message; }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine(ex);
+                    _prefError = ex.Message == S.StartupConflict ? S.StartupConflict : S.PrefsError;
+                }
             }
             EnsureHotkey();
             if (!_preview && Environment.TickCount64 >= _checkConflict)
@@ -153,7 +174,7 @@ public partial class App : Application
             or JsonException or ArgumentException or System.ComponentModel.Win32Exception)
         {
             Online = false;
-            _error = _preview ? "Служба симуляции недоступна. Повторное подключение…" : "Нет связи со службой PowerModes. Повторное подключение…";
+            _error = _preview ? S.PreviewOffline : S.Reconnecting;
             State = State with { Sensors = null };
             return false;
         }
@@ -192,7 +213,7 @@ public partial class App : Application
         }
         if (!_preview && !UserPreferences.TrustedPipe(pipe)) throw new UnauthorizedAccessException();
         var json = JsonSerializer.Serialize(request, Protocol.Json);
-        if (Encoding.UTF8.GetByteCount(json) >= Protocol.MaxRequest) return new(Error: "Слишком большой список профилей.");
+        if (Encoding.UTF8.GetByteCount(json) >= Protocol.MaxRequest) return new(Error: Locale.Neutral(nameof(S.ProfilesTooLarge)));
         await pipe.WriteAsync(Encoding.UTF8.GetBytes(json + "\n"), token);
         using var reader = new StreamReader(pipe);
         var response = await reader.ReadLineAsync(token);
@@ -221,8 +242,8 @@ public partial class App : Application
             _iconMode = mode.Id;
             old?.Dispose();
         }
-        var text = Online ? $"PowerModes · {mode.Name}\n{ModeView.Limits(State.Config.Modes[mode.Id])}" : "PowerModes · Нет связи";
-        _icon.Text = text + (_preview ? "\nСимуляция" : "");
+        var text = Online ? $"PowerModes · {mode.Name}\n{ModeView.Limits(State.Config.Modes[mode.Id])}" : $"PowerModes · {S.Offline}";
+        _icon.Text = text + (_preview ? "\n" + S.Simulation : "");
     }
 
     private nint OnMessage(nint hwnd, int msg, nint id, nint param, ref bool handled)

@@ -1,5 +1,5 @@
 <Window x:Class="PowerModes.Tray.SettingsWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
- xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="PowerModes — настройки" WindowStartupLocation="CenterScreen"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" WindowStartupLocation="CenterScreen"
  Style="{StaticResource Frame}" Width="896" Height="618" MinWidth="820" MinHeight="506"
  WindowStyle="None" ResizeMode="CanResize">
   <WindowChrome.WindowChrome>
@@ -14,16 +14,26 @@
           </Viewbox>
           <TextBlock Text="PowerModes" Margin="9,0,0,0" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
           <Border Width="1" Background="{StaticResource Line}" Height="19" Margin="16,0"/>
-          <TextBlock Text="Настройки" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+          <TextBlock x:Name="SettingsTitle" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
         </StackPanel>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,8,0" WindowChrome.IsHitTestVisibleInChrome="True">
-          <Border x:Name="Badge" Background="{StaticResource Tint}" Padding="9,4" VerticalAlignment="Center" CornerRadius="5" Margin="0,0,12,0"
-            ToolTip="SIMULATED. Настройки сохраняются отдельно. Лимиты процессора, реестр и автозапуск Windows не меняются.">
-            <TextBlock x:Name="BadgeText" Text="Симуляция" FontSize="12" Foreground="{StaticResource Accent}"/>
+          <StackPanel x:Name="Languages" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0">
+            <Image x:Name="LanguageIcon" Width="17" Height="17" Margin="0,0,7,0"/>
+            <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="7" Padding="2">
+              <StackPanel Orientation="Horizontal">
+                <Button x:Name="Russian" Tag="ru" Content="RU" Style="{StaticResource Plain}" ToolTip="Русский"
+                  AutomationProperties.Name="Русский" Width="35" Height="23" Padding="0" FontSize="12" Click="ChangeLanguage"/>
+                <Button x:Name="English" Tag="en" Content="EN" Style="{StaticResource Plain}" ToolTip="English"
+                  AutomationProperties.Name="English" Width="35" Height="23" Padding="0" FontSize="12" Click="ChangeLanguage"/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+          <Border x:Name="Badge" Background="{StaticResource Tint}" Padding="9,4" VerticalAlignment="Center" CornerRadius="5" Margin="0,0,12,0">
+            <TextBlock x:Name="BadgeText" FontSize="12" Foreground="{StaticResource Accent}"/>
           </Border>
-          <Button Style="{StaticResource Plain}" Width="38" Height="32" ToolTip="Свернуть" AutomationProperties.Name="Свернуть"
+          <Button Style="{StaticResource Plain}" Width="38" Height="32" x:Name="MinimizeButton"
               FontFamily="Segoe MDL2 Assets" FontSize="12" Content="&#xe921;" Click="Minimize"/>
-          <Button Style="{StaticResource Plain}" Width="38" Height="32" ToolTip="Закрыть в трей" AutomationProperties.Name="Закрыть в трей"
+          <Button Style="{StaticResource Plain}" Width="38" Height="32" x:Name="CloseButton"
               FontFamily="Segoe MDL2 Assets" FontSize="12" Content="&#xe8bb;" Click="CloseSettings"/>
         </StackPanel>
       </Grid>
@@ -32,7 +42,7 @@
           <StackPanel x:Name="Readings" Orientation="Horizontal" DockPanel.Dock="Left"/>
           <StackPanel VerticalAlignment="Center" HorizontalAlignment="Right">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-              <Ellipse Name="ModeDot" Width="10" Height="10" Margin="0,0,8,0"/>
+              <Image x:Name="ModeSymbol" Width="18" Height="18" Margin="0,0,8,0"/>
               <TextBlock x:Name="ActiveMode" FontSize="14" FontWeight="SemiBold"/>
             </StackPanel>
             <TextBlock x:Name="Reason" Style="{StaticResource Sub}" TextTrimming="CharacterEllipsis" HorizontalAlignment="Right"/>
@@ -43,7 +53,7 @@
         <DockPanel Margin="10,0">
           <StackPanel DockPanel.Dock="Bottom" Margin="9,5,0,15" x:Name="Supply">
             <StackPanel Orientation="Horizontal">
-              <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" VerticalAlignment="Center" FontSize="16" Foreground="{StaticResource Muted}" Name="PowerIcon"/>
+              <Image x:Name="PowerIcon" Width="18" Height="18"/>
               <TextBlock x:Name="SourceName" Margin="9,0,0,0" Foreground="{StaticResource Muted}" FontSize="13"/>
             </StackPanel>
           </StackPanel>

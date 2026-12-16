@@ -195,7 +195,7 @@
   </Style>
   <DataTemplate x:Key="ModeChoice">
     <StackPanel Orientation="Horizontal">
-      <Ellipse Fill="{Binding Color}" Width="9" Height="9" Margin="0,0,8,0"/>
+      <Image Source="{Binding Symbol}" Width="15" Height="15" Margin="0,0,6,0"/>
       <TextBlock Text="{Binding Name}" Foreground="{StaticResource Ink}"/>
     </StackPanel>
   </DataTemplate>

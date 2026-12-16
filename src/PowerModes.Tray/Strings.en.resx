@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="Modes" xml:space="preserve"><value>Modes</value></data>
+  <data name="General" xml:space="preserve"><value>General</value></data>
+  <data name="Apps" xml:space="preserve"><value>Apps</value></data>
+  <data name="Hotkeys" xml:space="preserve"><value>Hotkeys</value></data>
+  <data name="Behavior" xml:space="preserve"><value>Behavior</value></data>
+  <data name="ChooseLanguage" xml:space="preserve"><value>Display language</value></data>
+  <data name="LanguageError" xml:space="preserve"><value>Could not save the language preference.</value></data>
+  <data name="Simulation" xml:space="preserve"><value>Simulation</value></data>
+  <data name="SimulationInfo" xml:space="preserve"><value>Sensor readings are simulated. Windows settings and CPU limits stay unchanged.</value></data>
+  <data name="Minimize" xml:space="preserve"><value>Minimize</value></data>
+  <data name="HideTray" xml:space="preserve"><value>Close to tray</value></data>
+  <data name="Exit" xml:space="preserve"><value>Exit</value></data>
+  <data name="Idle" xml:space="preserve"><value>Idle</value></data>
+  <data name="Light" xml:space="preserve"><value>Light</value></data>
+  <data name="Medium" xml:space="preserve"><value>Medium</value></data>
+  <data name="Game" xml:space="preserve"><value>Gaming</value></data>
+  <data name="Max" xml:space="preserve"><value>Maximum</value></data>
+  <data name="MaxShort" xml:space="preserve"><value>Max</value></data>
+  <data name="IdleHint" xml:space="preserve"><value>Reading and idle time. Target temperature of 40–45 °C.</value></data>
+  <data name="LightHint" xml:space="preserve"><value>Web browsing, video and messaging.</value></data>
+  <data name="MediumHint" xml:space="preserve"><value>Gaming on integrated graphics, building projects and working with archives.</value></data>
+  <data name="GameHint" xml:space="preserve"><value>Gaming on NVIDIA graphics with limited CPU power.</value></data>
+  <data name="MaxHint" xml:space="preserve"><value>Demanding games on NVIDIA graphics. Requires AC power.</value></data>
+  <data name="PowerLimits" xml:space="preserve"><value>up to {0} °C  ·  {1} W  ·  {2}</value></data>
+  <data name="WithBoost" xml:space="preserve"><value>boost on</value></data>
+  <data name="WithoutBoost" xml:space="preserve"><value>boost off</value></data>
+  <data name="ModeTitle" xml:space="preserve"><value>Mode: {0}</value></data>
+  <data name="Notification" xml:space="preserve"><value>{0} mode</value></data>
+  <data name="SimulationNotification" xml:space="preserve"><value>{0}  ·  Simulation</value></data>
+  <data name="Processor" xml:space="preserve"><value>CPU · ≤{0}°</value></data>
+  <data name="VideoMemory" xml:space="preserve"><value>Video memory</value></data>
+  <data name="CpuPower" xml:space="preserve"><value>CPU power</value></data>
+  <data name="CpuClock" xml:space="preserve"><value>CPU clock</value></data>
+  <data name="GpuPower" xml:space="preserve"><value>GPU power</value></data>
+  <data name="Asleep" xml:space="preserve"><value>asleep</value></data>
+  <data name="Unavailable" xml:space="preserve"><value>N/A</value></data>
+  <data name="Watt" xml:space="preserve"><value>W</value></data>
+  <data name="GHz" xml:space="preserve"><value>GHz</value></data>
+  <data name="MHz" xml:space="preserve"><value>MHz</value></data>
+  <data name="Backtick" xml:space="preserve"><value>`</value></data>
+  <data name="Battery" xml:space="preserve"><value>Battery</value></data>
+  <data name="BatteryPower" xml:space="preserve"><value>On battery</value></data>
+  <data name="Plugged" xml:space="preserve"><value>Plugged in</value></data>
+  <data name="AcPower" xml:space="preserve"><value>AC power</value></data>
+  <data name="OnlyAC" xml:space="preserve"><value>AC only</value></data>
+  <data name="NoBattery" xml:space="preserve"><value>Unavailable on battery</value></data>
+  <data name="BatteryNotice" xml:space="preserve"><value>Maximum mode requires AC power.</value></data>
+  <data name="Active" xml:space="preserve"><value>Active</value></data>
+  <data name="Activate" xml:space="preserve"><value>Activate</value></data>
+  <data name="SaveFirst" xml:space="preserve"><value>Save changes first</value></data>
+  <data name="Waiting" xml:space="preserve"><value>Waiting for service</value></data>
+  <data name="Offline" xml:space="preserve"><value>Offline</value></data>
+  <data name="ServiceOffline" xml:space="preserve"><value>Service offline</value></data>
+  <data name="HotkeyTaken" xml:space="preserve"><value>This hotkey is in use. Choose another shortcut.</value></data>
+  <data name="InvalidReply" xml:space="preserve"><value>The service returned an incompatible response.</value></data>
+  <data name="PrefsError" xml:space="preserve"><value>Could not apply Windows settings.</value></data>
+  <data name="RestoreError" xml:space="preserve"><value>Could not restore Windows settings.</value></data>
+  <data name="PreviewOffline" xml:space="preserve"><value>Simulation service unavailable. Reconnecting…</value></data>
+  <data name="Reconnecting" xml:space="preserve"><value>PowerModes service unavailable. Reconnecting…</value></data>
+  <data name="ProfilesTooLarge" xml:space="preserve"><value>The profile list is too large.</value></data>
+  <data name="UxtuConfigMissing" xml:space="preserve"><value>UXTU settings not found.</value></data>
+  <data name="UxtuConflict" xml:space="preserve"><value>UXTU may override the limits. Turn off AutoReapply and ApplyOnStart in UXTU.</value></data>
+  <data name="UxtuCheckFailed" xml:space="preserve"><value>Could not check UXTU settings.</value></data>
+  <data name="StartupConflict" xml:space="preserve"><value>A different PowerModes startup entry already exists.</value></data>
+  <data name="Unsaved" xml:space="preserve"><value>You have unsaved changes.</value></data>
+  <data name="Discard" xml:space="preserve"><value>Discard</value></data>
+  <data name="Changes" xml:space="preserve"><value>Unsaved changes</value></data>
+  <data name="Saving" xml:space="preserve"><value>Saving…</value></data>
+  <data name="Saved" xml:space="preserve"><value>Saved</value></data>
+  <data name="SaveFailed" xml:space="preserve"><value>Could not save changes</value></data>
+  <data name="DefaultValue" xml:space="preserve"><value>default {0}</value></data>
+  <data name="On" xml:space="preserve"><value>on</value></data>
+  <data name="Off" xml:space="preserve"><value>off</value></data>
+  <data name="Temperature" xml:space="preserve"><value>CPU temperature limit</value></data>
+  <data name="TemperatureHint" xml:space="preserve"><value>40 to 80 °C</value></data>
+  <data name="Sustained" xml:space="preserve"><value>Sustained power</value></data>
+  <data name="SustainedHint" xml:space="preserve"><value>STAPM / Slow · 5 to 65 W</value></data>
+  <data name="Peak" xml:space="preserve"><value>Peak power</value></data>
+  <data name="PeakHint" xml:space="preserve"><value>Short bursts · up to 65 W</value></data>
+  <data name="Boost" xml:space="preserve"><value>Boost</value></data>
+  <data name="BoostHint" xml:space="preserve"><value>Allow speeds above the 3.8 GHz base clock</value></data>
+  <data name="Frequency" xml:space="preserve"><value>Maximum CPU frequency</value></data>
+  <data name="FrequencyHint" xml:space="preserve"><value>800–5400 MHz or 0 for unlimited</value></data>
+  <data name="AllowBattery" xml:space="preserve"><value>Allow on battery</value></data>
+  <data name="AlwaysAvailable" xml:space="preserve"><value>This mode is always available</value></data>
+  <data name="NeedsAC" xml:space="preserve"><value>This mode requires AC power</value></data>
+  <data name="BatteryHint" xml:space="preserve"><value>Allow this mode when unplugged</value></data>
+  <data name="ResetMode" xml:space="preserve"><value>Reset mode</value></data>
+  <data name="ResetDone" xml:space="preserve"><value>Defaults restored</value></data>
+  <data name="Save" xml:space="preserve"><value>Save</value></data>
+  <data name="BadTemperature" xml:space="preserve"><value>Enter a temperature from 40 to 80 °C</value></data>
+  <data name="BadPower" xml:space="preserve"><value>Enter power from 5 to 65 W</value></data>
+  <data name="BadPeak" xml:space="preserve"><value>Enter peak power from {0} to 65 W</value></data>
+  <data name="BadFrequency" xml:space="preserve"><value>Enter 0 or 800–5400 MHz</value></data>
+  <data name="BehaviorHint" xml:space="preserve"><value>Windows startup, power and notifications.</value></data>
+  <data name="Startup" xml:space="preserve"><value>Start with Windows</value></data>
+  <data name="BootMode" xml:space="preserve"><value>Mode at startup</value></data>
+  <data name="Notifications" xml:space="preserve"><value>Mode change notifications</value></data>
+  <data name="StartupPreview" xml:space="preserve"><value>Simulation leaves Windows startup unchanged</value></data>
+  <data name="StartupHint" xml:space="preserve"><value>Start in the notification area</value></data>
+  <data name="BootHint" xml:space="preserve"><value>Keep the previous mode after sleep</value></data>
+  <data name="NotificationHint" xml:space="preserve"><value>Show in the corner of the screen for 2 seconds</value></data>
+  <data name="CycleModes" xml:space="preserve"><value>Cycle through modes</value></data>
+  <data name="ChangeHotkey" xml:space="preserve"><value>Edit in Hotkeys</value></data>
+  <data name="HotkeysHint" xml:space="preserve"><value>Cycle through modes even when the panel is closed.</value></data>
+  <data name="PressKeys" xml:space="preserve"><value>Press keys…</value></data>
+  <data name="CancelCapture" xml:space="preserve"><value>Esc cancels recording</value></data>
+  <data name="SwitchMode" xml:space="preserve"><value>Switch modes</value></data>
+  <data name="HotkeyHint" xml:space="preserve"><value>Click the button and press a new shortcut</value></data>
+  <data name="KeyDetails" xml:space="preserve"><value>Unavailable modes are skipped on battery power.&#10;&#10;The Fn key has not been verified on this laptop. The default shortcut is Ctrl + Alt + ` (the key below Esc). You can still type the backtick normally.</value></data>
+  <data name="ResetShortcut" xml:space="preserve"><value>Restore default</value></data>
+  <data name="ShortcutBusy" xml:space="preserve"><value>Shortcut already in use</value></data>
+  <data name="BadShortcut" xml:space="preserve"><value>Use a modifier plus a letter, number or function key</value></data>
+  <data name="NoChange" xml:space="preserve"><value>Unchanged</value></data>
+  <data name="Integrated" xml:space="preserve"><value>Integrated</value></data>
+  <data name="Running" xml:space="preserve"><value>●  running</value></data>
+  <data name="Pending" xml:space="preserve"><value>Not yet detected</value></data>
+  <data name="SearchGame" xml:space="preserve"><value>Find a game or .exe</value></data>
+  <data name="SearchApps" xml:space="preserve"><value>Search apps</value></data>
+  <data name="SearchList" xml:space="preserve"><value>Search this list</value></data>
+  <data name="AppsHint" xml:space="preserve"><value>When multiple apps are running, the highest power mode takes priority.</value></data>
+  <data name="App" xml:space="preserve"><value>App</value></data>
+  <data name="Mode" xml:space="preserve"><value>Mode</value></data>
+  <data name="Gpu" xml:space="preserve"><value>Graphics</value></data>
+  <data name="ClickExe" xml:space="preserve"><value>Click to select an .exe file</value></data>
+  <data name="BrowseFor" xml:space="preserve"><value>Choose a file for {0}</value></data>
+  <data name="AppMode" xml:space="preserve"><value>Mode for {0}</value></data>
+  <data name="AppGpu" xml:space="preserve"><value>Graphics for {0}</value></data>
+  <data name="DeleteApp" xml:space="preserve"><value>Remove {0}</value></data>
+  <data name="Deleted" xml:space="preserve"><value>Removed</value></data>
+  <data name="DeleteProfile" xml:space="preserve"><value>Remove profile</value></data>
+  <data name="NoApps" xml:space="preserve"><value>No matching apps</value></data>
+  <data name="BindHint" xml:space="preserve"><value>Click an app name to choose its .exe</value></data>
+  <data name="Browse" xml:space="preserve"><value>Browse for .exe</value></data>
+  <data name="FromRunning" xml:space="preserve"><value>Running apps</value></data>
+  <data name="FileFilter" xml:space="preserve"><value>Applications (*.exe)</value></data>
+  <data name="SelectApp" xml:space="preserve"><value>Choose an app</value></data>
+  <data name="LocalExe" xml:space="preserve"><value>Choose a local .exe file</value></data>
+  <data name="AlreadyAdded" xml:space="preserve"><value>This profile already exists</value></data>
+  <data name="Added" xml:space="preserve"><value>Added</value></data>
+  <data name="PickProcess" xml:space="preserve"><value>Choose a running app</value></data>
+  <data name="Search" xml:space="preserve"><value>Search</value></data>
+  <data name="SearchProcess" xml:space="preserve"><value>Search processes</value></data>
+  <data name="RunningApps" xml:space="preserve"><value>Running apps</value></data>
+  <data name="NoProcesses" xml:space="preserve"><value>No matching processes</value></data>
+  <data name="LoadingProcesses" xml:space="preserve"><value>Finding processes…</value></data>
+  <data name="ManualReason" xml:space="preserve"><value>Selected manually</value></data>
+  <data name="TemporaryReason" xml:space="preserve"><value>Temporary override</value></data>
+  <data name="BatteryReason" xml:space="preserve"><value>Limited on battery</value></data>
+  <data name="RuleReason" xml:space="preserve"><value>App rule</value></data>
+  <data name="RulePrefix" xml:space="preserve"><value>Set by {0}</value></data>
+  <data name="NoBatteryChoice" xml:space="preserve"><value>This mode is unavailable on battery power.</value></data>
+  <data name="CorruptSettings" xml:space="preserve"><value>The settings file is damaged. A copy was saved and defaults were loaded.</value></data>
+  <data name="InvalidSettings" xml:space="preserve"><value>Check the settings and keyboard shortcut.</value></data>
+  <data name="MissingMode" xml:space="preserve"><value>Mode settings are missing.</value></data>
+  <data name="InvalidPath" xml:space="preserve"><value>Choose a unique local path to an .exe file.</value></data>
+  <data name="InvalidBattery" xml:space="preserve"><value>On battery, Idle is always available and Maximum is disabled.</value></data>
+  <data name="UnknownMode" xml:space="preserve"><value>Unknown mode.</value></data>
+  <data name="UnknownCommand" xml:space="preserve"><value>Unknown command or missing parameters.</value></data>
+  <data name="BadRequest" xml:space="preserve"><value>Invalid request.</value></data>
+  <data name="OutOfRange" xml:space="preserve"><value>Value outside the permitted range.</value></data>
+  <data name="PreviewFile" xml:space="preserve"><value>Check the dry-run-state.json file.</value></data>
+  <data name="DataAccess" xml:space="preserve"><value>Could not access the data.</value></data>
+  <data name="Unconfirmed" xml:space="preserve"><value>Limits could not be confirmed.</value></data>
+  <data name="UxtuMissing" xml:space="preserve"><value>UXTU CLI not found.</value></data>
+  <data name="UxtuFailed" xml:space="preserve"><value>Could not start UXTU.</value></data>
+  <data name="UxtuTimeout" xml:space="preserve"><value>UXTU is not responding.</value></data>
+  <data name="UxtuCode" xml:space="preserve"><value>UXTU returned code {0}.</value></data>
+  <data name="RequestFailed" xml:space="preserve"><value>The service could not complete the request.</value></data>
+</root>

@@ -6,7 +6,7 @@ namespace PowerModes.Tray;
 public partial class MainWindow : Window
 {
     private readonly App _app;
-    private readonly Meter[] _meters = [new(), new(), new()];
+    private readonly Meter[] _meters = [new(Icons.Cpu), new(Icons.Gpu), new(Icons.Memory)];
     private readonly List<Button> _buttons = [];
     private readonly StackPanel _menu = new();
     private readonly Border _panel;
@@ -21,10 +21,33 @@ public partial class MainWindow : Window
         _panel = (Border)Content;
         _flyout = _panel.Child;
         foreach (var meter in _meters) Meters.Children.Add(meter);
+        ReloadLanguage();
+        Deactivated += (_, _) => Hide();
+        Closing += (_, e) =>
+        {
+            // The same popup is reused on every click, including after Alt+F4.
+            if (_app.Exiting) return;
+            e.Cancel = true;
+            Hide();
+        };
+        PreviewKeyDown += (_, args) => { if (args.Key == Key.Escape) Hide(); };
+        SizeChanged += (_, _) => { if (IsVisible) Ui.Place(this); };
+    }
+
+    internal void ReloadLanguage()
+    {
+        Title = $"PowerModes — {S.Modes}";
+        Gear.Content = Icons.Icon(Icons.Settings, 19);
+        Gear.ToolTip = S.Settings;
+        Ui.Label(Gear, S.Settings);
+        TestLabel.Text = S.Simulation;
+        _buttons.Clear();
+        Tiles.Children.Clear();
+        _menu.Children.Clear();
         foreach (var mode in ModeView.All)
         {
             var stack = new StackPanel();
-            stack.Children.Add(Ui.Dot(mode.Color, 14));
+            stack.Children.Add(mode.Icon(23));
             var name = Ui.Text(mode.Short, 12);
             name.HorizontalAlignment = HorizontalAlignment.Center;
             name.Margin = new(0, 6, 0, 0);
@@ -39,14 +62,14 @@ public partial class MainWindow : Window
             Tiles.Children.Add(tile);
 
             var row = new Grid();
-            var mark = Ui.Glyph("\uE73E", 14);
+            var mark = Icons.Icon(Icons.Check, 16, "Accent");
             mark.HorizontalAlignment = HorizontalAlignment.Right;
             row.Children.Add(mark);
             var label = Ui.Text(mode.Name);
             label.Margin = new(24, 0, 0, 0);
-            var dot = Ui.Dot(mode.Color);
-            dot.HorizontalAlignment = HorizontalAlignment.Left;
-            row.Children.Add(dot);
+            var symbol = mode.Icon();
+            symbol.HorizontalAlignment = HorizontalAlignment.Left;
+            row.Children.Add(symbol);
             row.Children.Add(label);
             var item = MenuItem(row, async (_, _) =>
             {
@@ -56,18 +79,9 @@ public partial class MainWindow : Window
             Ui.Label(item, mode.Name);
         }
         _menu.Children.Add(new Border { Height = 1, Background = Ui.Brush("Line"), Margin = new(8, 6, 8, 6) });
-        AddCommand("\uE713", "Настройки", OpenSettings);
-        AddCommand("\uE7E8", "Выход", (_, _) => _app.ExitTray());
-        Deactivated += (_, _) => Hide();
-        Closing += (_, e) =>
-        {
-            // The same popup is reused on every click, including after Alt+F4.
-            if (_app.Exiting) return;
-            e.Cancel = true;
-            Hide();
-        };
-        PreviewKeyDown += (_, args) => { if (args.Key == Key.Escape) Hide(); };
-        SizeChanged += (_, _) => { if (IsVisible) Ui.Place(this); };
+        AddCommand(Icons.Settings, S.Settings, OpenSettings);
+        AddCommand(Icons.Exit, S.Exit, (_, _) => _app.ExitTray());
+        Refresh();
     }
 
     private Button MenuItem(object content, RoutedEventHandler action)
@@ -81,7 +95,7 @@ public partial class MainWindow : Window
 
     private void AddCommand(string glyph, string name, RoutedEventHandler action)
     {
-        var icon = Ui.Glyph(glyph, 15);
+        var icon = Icons.Icon(glyph, 16);
         icon.Margin = new(0, 0, 10, 0);
         Ui.Label(MenuItem(Ui.Row(icon, Ui.Text(name)), action), name);
     }
@@ -110,18 +124,18 @@ public partial class MainWindow : Window
         var state = _app.State;
         var mode = ModeView.For(state.Decision.EffectiveMode);
         var s = state.Sensors ?? new();
-        Heading.Text = _app.Online ? $"Режим: {mode.Name}" : "PowerModes";
-        Reason.Text = _app.Online ? state.Decision.Reason : "Нет связи со службой";
+        Heading.Text = _app.Online ? Locale.Format(S.ModeTitle, mode.Name) : "PowerModes";
+        Reason.Text = _app.Online ? Locale.ServiceText(state.Decision.Reason) : S.ServiceOffline;
         Reason.ToolTip = Reason.Text;
         TestLabel.Visibility = state.Simulated ? Visibility.Visible : Visibility.Collapsed;
         var cap = state.Config.Modes[mode.Id].TemperatureLimitC;
-        _meters[0].Update($"Процессор · ≤{cap}°", s.CpuTemperatureC, false, cap);
+        _meters[0].Update(Locale.Format(S.Processor, cap), s.CpuTemperatureC, false, cap);
         _meters[1].Update("NVIDIA GPU", s.GpuTemperatureC, s.NvidiaActive == false);
-        _meters[2].Update("Видеопамять", s.VramTemperatureC, s.NvidiaActive == false);
+        _meters[2].Update(S.VideoMemory, s.VramTemperatureC, s.NvidiaActive == false);
         CpuPower.Text = Ui.Watts(s.CpuWatts);
         CpuClock.Text = Ui.Frequency(s.CpuMhz);
         GpuPower.Text = Ui.Watts(s.GpuWatts);
-        PowerSource.Text = state.OnBattery ? "Батарея" : "От сети";
+        PowerSource.Text = state.OnBattery ? S.Battery : S.Plugged;
         foreach (var view in ModeView.All)
         {
             var i = (int)view.Id;
@@ -135,9 +149,9 @@ public partial class MainWindow : Window
             button.BorderBrush = active ? view.Color : Brushes.Transparent;
             var color = view.Color.Color;
             button.Background = active ? new SolidColorBrush(Color.FromArgb(56, color.R, color.G, color.B)) : Ui.Brush("Raised");
-            button.ToolTip = !enabled && _app.Online ? "Недоступен от батареи" : ModeView.Limits(state.Config.Modes[view.Id]);
+            button.ToolTip = !enabled && _app.Online ? S.NoBattery : ModeView.Limits(state.Config.Modes[view.Id]);
         }
-        Notice.Text = _app.Message ?? (state.OnBattery ? "От батареи «Максимальный» недоступен." : "");
+        Notice.Text = _app.Message ?? (state.OnBattery ? S.BatteryNotice : "");
         Notice.Visibility = string.IsNullOrEmpty(Notice.Text) ? Visibility.Collapsed : Visibility.Visible;
     }
 
@@ -153,7 +167,7 @@ public partial class MainWindow : Window
         private readonly TextBlock _label = Ui.Text("", 12, "Muted");
         private readonly Border _bar = new() { Height = 4, CornerRadius = new(2), Background = Ui.Brush("Edge") };
         private readonly Border _fill = new() { CornerRadius = new(2), HorizontalAlignment = HorizontalAlignment.Left };
-        public Meter()
+        public Meter(string path)
         {
             Background = Ui.Brush("Raised");
             CornerRadius = new(6);
@@ -162,12 +176,14 @@ public partial class MainWindow : Window
             _value.Height = 30;
             _bar.Margin = new(0, 8, 0, 0);
             _bar.Child = _fill;
-            Child = new StackPanel { Children = { _value, _label, _bar } };
+            var icon = Icons.Icon(path, 17);
+            icon.HorizontalAlignment = HorizontalAlignment.Right;
+            Child = new StackPanel { Children = { new Grid { Children = { _value, icon } }, _label, _bar } };
         }
 
         public void Update(string name, int? temperature, bool asleep, int cap = 95)
         {
-            _value.Text = asleep ? "спит" : Ui.Degrees(temperature);
+            _value.Text = asleep ? S.Asleep : Ui.Degrees(temperature);
             _value.FontSize = temperature.HasValue ? 23 : 16;
             _value.Foreground = Ui.Brush(temperature.HasValue ? "Ink" : "Muted");
             _label.Text = name;

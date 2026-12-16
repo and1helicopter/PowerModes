@@ -1,14 +1,13 @@
 <Window x:Class="PowerModes.Tray.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Style="{StaticResource Floating}"
- Width="420" Title="PowerModes — режимы">
+ Width="420">
   <Border Style="{StaticResource PopupPanel}" Padding="15,13,15,15">
     <StackPanel>
       <DockPanel Margin="0,0,0,12">
         <Button x:Name="Gear" DockPanel.Dock="Right" Style="{StaticResource Plain}" Width="34" Height="34"
-            Click="OpenSettings" ToolTip="Настройки" AutomationProperties.Name="Настройки"
-            FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="18" Content="&#xe713;"/>
+            Click="OpenSettings" Padding="0"/>
         <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="4,0,6,0">
-          <TextBlock x:Name="TestLabel" Text="Симуляция" FontSize="12" Foreground="{StaticResource Accent}"/>
+          <TextBlock x:Name="TestLabel" FontSize="12" Foreground="{StaticResource Accent}"/>
         </StackPanel>
         <StackPanel>
           <TextBlock x:Name="Heading" Text="PowerModes" FontWeight="SemiBold" FontSize="17"/>

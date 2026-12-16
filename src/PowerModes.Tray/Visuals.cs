@@ -1,26 +1,46 @@
-using System.Globalization;
 using System.Windows.Automation;
 using System.Windows.Input;
 
 namespace PowerModes.Tray;
 
-internal sealed record ModeView(PowerMode Id, string Name, string Description, SolidColorBrush Color)
+internal sealed record ModeView(PowerMode Id, string PathData, SolidColorBrush Color)
 {
-    public string Short => Id == PowerMode.Max ? "Макс" : Name;
+    public string Name => Id switch
+    {
+        PowerMode.Idle => S.Idle,
+        PowerMode.Light => S.Light,
+        PowerMode.Medium => S.Medium,
+        PowerMode.Game => S.Game,
+        PowerMode.Max => S.Max,
+        _ => throw new ArgumentOutOfRangeException()
+    };
+    public string Description => Id switch
+    {
+        PowerMode.Idle => S.IdleHint,
+        PowerMode.Light => S.LightHint,
+        PowerMode.Medium => S.MediumHint,
+        PowerMode.Game => S.GameHint,
+        PowerMode.Max => S.MaxHint,
+        _ => throw new ArgumentOutOfRangeException()
+    };
+    public string Short => Id == PowerMode.Max ? S.MaxShort : Name;
     public string Number => ((int)Id + 1).ToString();
+    public DrawingImage Symbol { get; } = Icons.Drawing(PathData, Color);
+    public Image Icon(double size = 18) => Icons.Image(Symbol, size);
+
     public static readonly ModeView[] All =
     [
-        new(PowerMode.Idle, "Простой", "Чтение и работа без нагрузки. Целевая температура 40–45 °C.", Ui.Paint("#9aa0a6")),
-        new(PowerMode.Light, "Лёгкий", "Браузер, видео и мессенджеры.", Ui.Paint("#3fb950")),
-        new(PowerMode.Medium, "Средний", "Игры на встроенной графике, сборка проектов и работа с архивами.", Ui.Paint("#d29922")),
-        new(PowerMode.Game, "Игровой", "Игры на NVIDIA с ограничением мощности процессора.", Ui.Paint("#f85149")),
-        new(PowerMode.Max, "Максимальный", "Требовательные игры на NVIDIA. Доступен только при питании от сети.", Ui.Paint("#a371f7"))
+        new(PowerMode.Idle, Icons.Moon, Ui.Paint("#9aa0a6")),
+        new(PowerMode.Light, Icons.Leaf, Ui.Paint("#3fb950")),
+        new(PowerMode.Medium, Icons.Gauge, Ui.Paint("#d29922")),
+        new(PowerMode.Game, Icons.Gamepad, Ui.Paint("#f85149")),
+        new(PowerMode.Max, Icons.Bolt, Ui.Paint("#a371f7"))
     ];
     public static ModeView For(PowerMode mode) => All[(int)mode];
     public static string Limits(ModeSettings value)
     {
         var watts = value.SustainedWatts == value.PeakWatts ? $"{value.PeakWatts}" : $"{value.SustainedWatts}–{value.PeakWatts}";
-        return $"до {value.TemperatureLimitC} °C  ·  {watts} Вт  ·  {(value.BoostEnabled ? "с бустом" : "без буста")}";
+        return Locale.Format(S.PowerLimits, value.TemperatureLimitC, watts, value.BoostEnabled ? S.WithBoost : S.WithoutBoost);
     }
 }
 
@@ -36,13 +56,6 @@ internal static class Ui
     }
 
     public static void Label(DependencyObject element, string value) => AutomationProperties.SetName(element, value);
-    public static Shape.Ellipse Dot(Brush color, double size = 10) => new()
-    {
-        Fill = color,
-        Width = size,
-        Height = size,
-        VerticalAlignment = VerticalAlignment.Center
-    };
 
     public static TextBlock Text(string value, double size = 14, string color = "Ink", bool bold = false) => new()
     {
@@ -52,15 +65,6 @@ internal static class Ui
         FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal,
         VerticalAlignment = VerticalAlignment.Center,
         TextTrimming = TextTrimming.CharacterEllipsis
-    };
-
-    public static TextBlock Glyph(string symbol, double size = 16) => new()
-    {
-        FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"),
-        FontSize = size,
-        Text = symbol,
-        VerticalAlignment = VerticalAlignment.Center,
-        HorizontalAlignment = HorizontalAlignment.Center
     };
 
     public static Button Action(object content, RoutedEventHandler handler, string? style = null)
@@ -86,10 +90,10 @@ internal static class Ui
         SelectedIndex = (int)selected
     };
 
-    public static string Degrees(int? value) => value is null ? "н/д" : $"{value}°";
-    public static string Watts(int? value) => value is null ? "—" : $"{value} Вт";
+    public static string Degrees(int? value) => value is null ? S.Unavailable : $"{value}°";
+    public static string Watts(int? value) => value is null ? "—" : $"{value} {S.Watt}";
     public static string Frequency(int? value) => value is null ? "—" :
-        (value.Value / 1000.0).ToString("F1", CultureInfo.GetCultureInfo("ru-RU")) + " ГГц";
+        (value.Value / 1000.0).ToString("F1", S.Culture) + " " + S.GHz;
     public static string KeyName(Hotkey hotkey)
     {
         List<string> keys = [];
@@ -99,7 +103,7 @@ internal static class Ui
         if ((hotkey.Modifiers & 8) != 0) keys.Add("Win");
         keys.Add(hotkey.Key switch
         {
-            192 => "Ё",
+            192 => S.Backtick,
             >= 48 and <= 57 => ((char)hotkey.Key).ToString(),
             _ => KeyInterop.KeyFromVirtualKey(hotkey.Key).ToString()
         });

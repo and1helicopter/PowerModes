@@ -1,9 +1,17 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <InternalsVisibleTo Include="PowerModes.Tests" />
     <ProjectReference Include="..\PowerModes.Core\PowerModes.Core.csproj" />
+    <EmbeddedResource Update="Strings.resx">
+      <StronglyTypedLanguage>C#</StronglyTypedLanguage>
+      <StronglyTypedNamespace>PowerModes.Tray</StronglyTypedNamespace>
+      <StronglyTypedClassName>Strings</StronglyTypedClassName>
+      <StronglyTypedFileName>$(IntermediateOutputPath)Strings.g.cs</StronglyTypedFileName>
+    </EmbeddedResource>
   </ItemGroup>
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
+    <ApplicationIcon>PowerModes.ico</ApplicationIcon>
     <TargetFramework>net10.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>

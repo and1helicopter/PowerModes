@@ -13,10 +13,12 @@ Read [CLAUDE.md](../CLAUDE.md), [README](../README.md) and [conventions](archite
 | Explicit real backend | src/PowerModes.Service/HardwareAdapters.cs |
 | Tray, keyboard, polling and single instance | src/PowerModes.Tray/App.xaml.cs |
 | Graphite styles and helpers | Graphite.xaml and Visuals.cs in Tray |
+| Display language and translations | Localization.cs, Strings.resx and Strings.en.resx |
+| Mode symbols and executable icons | Icons.cs and PowerModes.ico |
 | Panel, menu, toast and icon | MainWindow.xaml, MainWindow.xaml.cs, ToastWindow.cs |
 | Navigation and pages | SettingsWindow.xaml, SettingsWindow.cs, SettingsPages.cs, ApplicationProfiles.cs |
 | NVIDIA and GPU settings | NvidiaSensors.cs and GpuPreferenceStore.cs |
 | Unit tests and render checks | tests/PowerModes.Tests and Tray/RenderChecks.cs |
 | Owner-only deployment | install/Install.ps1 and install/Uninstall.ps1 |
 
-Treat mode rules as Core behavior. Update tests with any change. The UI is Russian. Keep the temperature strip, default values, changed-field indications, mode colors, OS battery restrictions and simulation label visible. Use aliases from Tray/GlobalUsings.cs. Never add an arbitrary launch request to the protocol or activate hardware during ordinary build and test. Avoid implicit Git commits or push operations.
+Treat mode rules as Core behavior. Update tests with any change. The UI supports Russian (default) and English. Keep resource keys and format placeholders aligned. Keep the temperature strip, default values, changed-field indications, mode colors, OS battery restrictions and simulation label visible. Use aliases from Tray/GlobalUsings.cs. Never add an arbitrary launch request to the protocol or activate hardware during ordinary build and test. Avoid implicit Git commits or push operations.

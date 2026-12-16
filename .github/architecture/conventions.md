@@ -14,7 +14,7 @@ ModeEngine.BuildPlan maps sustained power to STAPM and slow, peak to fast in mW 
 
 ## Service and IPC
 
-Service, Tray and Tests target net10.0-windows. Both executable projects depend on Core. Tests also reference Service for isolated controller fixtures.
+Service, Tray and Tests target net10.0-windows. Both executable projects depend on Core. Tests also reference Service for isolated controller fixtures and Tray for localization.
 
 - Preview is a console server on PowerModes.DryRun with a per-user pipe. Its state lives in LocalAppData/PowerModes/Preview or a --data directory. Override the preview inputs through dry-run-state.json. Null RunningPaths means local process observation. Null OnBattery means Windows power state.
 - Installed mode requires --service, Windows Service Control Manager and LocalSystem. The service uses ProgramData/PowerModes and PowerModes.Legion.v1. Only SYSTEM and the configured local SID are allowed. Network clients are denied. The tray checks the pipe's server PID against SCM before using settings.
@@ -25,6 +25,10 @@ Service, Tray and Tests target net10.0-windows. Both executable projects depend 
 ## Tray
 
 WinForms NotifyIcon plus WPF views. MainWindow is the tile popup and compact context menu. SettingsWindow is modeless with a persistent telemetry strip. Ui helpers and Graphite.xaml share colors, type and controls. RenderChecks captures real WPF controls offline in Debug. App.Send serializes calls. The tray draws only confirmed selections, uses the effective profile in notifications, and registers a configurable global shortcut with RegisterHotKey. Closing the tray leaves the service running.
+
+The tray reads Russian strings from Strings.resx and English from the en satellite assembly. Locale applies the user's language before constructing windows and translates the existing v1 reason and error messages for display. Keep the Russian v1 tokens synchronized with Core and Service. Each user has a separate language.txt for preview and installed sessions. Language changes rebuild labels, retain draft fields and refresh the tray tooltip without a settings request.
+
+Icons.cs draws the five mode symbols with the shared color palette. The notification area keeps its numbered marker. App icons come from local executable files on bounded background workers. Missing files retain the built-in symbol.
 
 Only visible flyout/settings views request sensors. The service opens LibreHardwareMonitor for CPU only. Tray reads Windows GPU engine counters, requires consecutive positive samples and an explicit installed validation flag before using NVML. The preview never calls NVML. HKCU preference backups precede writes and are restored by removing a profile or selecting «Не менять». The installed Run entry reflects StartWithWindows. Preview writes planned actions to a text file only.
 

@@ -23,16 +23,16 @@ internal sealed class UserPreferences(bool simulated)
             var config = new DirectoryInfo(home).EnumerateFiles("user.config", SearchOption.AllDirectories)
                 .Where(f => f.FullName.Contains("Universal_x86_Tuning_Util_", StringComparison.OrdinalIgnoreCase))
                 .MaxBy(f => f.LastWriteTimeUtc);
-            if (config == null) return "Настройки UXTU не найдены.";
+            if (config == null) return S.UxtuConfigMissing;
             var settings = XDocument.Load(config.FullName).Descendants("setting")
                 .Where(s => (string?)s.Attribute("name") is "AutoReapply" or "ApplyOnStart");
             if (settings.Any(s => string.Equals(s.Element("value")?.Value, "True", StringComparison.OrdinalIgnoreCase)))
-                return "UXTU может перезаписывать лимиты. Отключите в нём AutoReapply и ApplyOnStart.";
+                return S.UxtuConflict;
             return null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Xml.XmlException)
         {
-            return "Не удалось проверить настройки UXTU.";
+            return S.UxtuCheckFailed;
         }
     }
     private static string Command => $"\"{Exe}\" --installed";
@@ -60,7 +60,7 @@ internal sealed class UserPreferences(bool simulated)
     {
         using var run = Registry.CurrentUser.CreateSubKey(Run);
         var current = run.GetValue(Name);
-        if (current != null && !Equals(current, Command)) throw new IOException("Имя PowerModes уже занято в автозагрузке.");
+        if (current != null && !Equals(current, Command)) throw new IOException(S.StartupConflict);
         if (enabled && current == null) run.SetValue(Name, Command);
         if (!enabled && current != null) run.DeleteValue(Name, false);
     }

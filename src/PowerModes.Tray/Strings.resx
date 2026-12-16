@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Settings" xml:space="preserve"><value>Настройки</value></data>
+  <data name="Modes" xml:space="preserve"><value>Режимы</value></data>
+  <data name="General" xml:space="preserve"><value>Общие</value></data>
+  <data name="Apps" xml:space="preserve"><value>Приложения</value></data>
+  <data name="Hotkeys" xml:space="preserve"><value>Горячие клавиши</value></data>
+  <data name="Behavior" xml:space="preserve"><value>Поведение</value></data>
+  <data name="ChooseLanguage" xml:space="preserve"><value>Язык интерфейса</value></data>
+  <data name="LanguageError" xml:space="preserve"><value>Не удалось сохранить выбранный язык.</value></data>
+  <data name="Simulation" xml:space="preserve"><value>Симуляция</value></data>
+  <data name="SimulationInfo" xml:space="preserve"><value>Показания датчиков тестовые. Параметры Windows и лимиты CPU не меняются.</value></data>
+  <data name="Minimize" xml:space="preserve"><value>Свернуть</value></data>
+  <data name="HideTray" xml:space="preserve"><value>Закрыть в трей</value></data>
+  <data name="Exit" xml:space="preserve"><value>Выход</value></data>
+  <data name="Idle" xml:space="preserve"><value>Простой</value></data>
+  <data name="Light" xml:space="preserve"><value>Лёгкий</value></data>
+  <data name="Medium" xml:space="preserve"><value>Средний</value></data>
+  <data name="Game" xml:space="preserve"><value>Игровой</value></data>
+  <data name="Max" xml:space="preserve"><value>Максимальный</value></data>
+  <data name="MaxShort" xml:space="preserve"><value>Макс</value></data>
+  <data name="IdleHint" xml:space="preserve"><value>Чтение и работа без нагрузки. Целевая температура 40–45 °C.</value></data>
+  <data name="LightHint" xml:space="preserve"><value>Браузер, видео и мессенджеры.</value></data>
+  <data name="MediumHint" xml:space="preserve"><value>Игры на встроенной графике, сборка проектов и работа с архивами.</value></data>
+  <data name="GameHint" xml:space="preserve"><value>Игры на NVIDIA с ограничением мощности процессора.</value></data>
+  <data name="MaxHint" xml:space="preserve"><value>Требовательные игры на NVIDIA. Доступен только при питании от сети.</value></data>
+  <data name="PowerLimits" xml:space="preserve"><value>до {0} °C  ·  {1} Вт  ·  {2}</value></data>
+  <data name="WithBoost" xml:space="preserve"><value>с бустом</value></data>
+  <data name="WithoutBoost" xml:space="preserve"><value>без буста</value></data>
+  <data name="ModeTitle" xml:space="preserve"><value>Режим: {0}</value></data>
+  <data name="Notification" xml:space="preserve"><value>{0} режим</value></data>
+  <data name="SimulationNotification" xml:space="preserve"><value>{0}  ·  Симуляция</value></data>
+  <data name="Processor" xml:space="preserve"><value>Процессор · ≤{0}°</value></data>
+  <data name="VideoMemory" xml:space="preserve"><value>Видеопамять</value></data>
+  <data name="CpuPower" xml:space="preserve"><value>Мощность CPU</value></data>
+  <data name="CpuClock" xml:space="preserve"><value>Частота CPU</value></data>
+  <data name="GpuPower" xml:space="preserve"><value>Мощность GPU</value></data>
+  <data name="Asleep" xml:space="preserve"><value>спит</value></data>
+  <data name="Unavailable" xml:space="preserve"><value>н/д</value></data>
+  <data name="Watt" xml:space="preserve"><value>Вт</value></data>
+  <data name="GHz" xml:space="preserve"><value>ГГц</value></data>
+  <data name="MHz" xml:space="preserve"><value>МГц</value></data>
+  <data name="Backtick" xml:space="preserve"><value>Ё</value></data>
+  <data name="Battery" xml:space="preserve"><value>Батарея</value></data>
+  <data name="BatteryPower" xml:space="preserve"><value>От батареи</value></data>
+  <data name="Plugged" xml:space="preserve"><value>От сети</value></data>
+  <data name="AcPower" xml:space="preserve"><value>Питание от сети</value></data>
+  <data name="OnlyAC" xml:space="preserve"><value>Только от сети</value></data>
+  <data name="NoBattery" xml:space="preserve"><value>Недоступен от батареи</value></data>
+  <data name="BatteryNotice" xml:space="preserve"><value>От батареи «Максимальный» недоступен.</value></data>
+  <data name="Active" xml:space="preserve"><value>Активен</value></data>
+  <data name="Activate" xml:space="preserve"><value>Включить</value></data>
+  <data name="SaveFirst" xml:space="preserve"><value>Сначала сохраните изменения</value></data>
+  <data name="Waiting" xml:space="preserve"><value>Ожидание службы</value></data>
+  <data name="Offline" xml:space="preserve"><value>Нет связи</value></data>
+  <data name="ServiceOffline" xml:space="preserve"><value>Нет связи со службой</value></data>
+  <data name="HotkeyTaken" xml:space="preserve"><value>Горячая клавиша занята. Выберите другое сочетание.</value></data>
+  <data name="InvalidReply" xml:space="preserve"><value>Служба вернула несовместимые данные.</value></data>
+  <data name="PrefsError" xml:space="preserve"><value>Не удалось применить настройки Windows.</value></data>
+  <data name="RestoreError" xml:space="preserve"><value>Не удалось восстановить настройки Windows.</value></data>
+  <data name="PreviewOffline" xml:space="preserve"><value>Служба симуляции недоступна. Повторное подключение…</value></data>
+  <data name="Reconnecting" xml:space="preserve"><value>Нет связи со службой PowerModes. Повторное подключение…</value></data>
+  <data name="ProfilesTooLarge" xml:space="preserve"><value>Слишком большой список профилей.</value></data>
+  <data name="UxtuConfigMissing" xml:space="preserve"><value>Настройки UXTU не найдены.</value></data>
+  <data name="UxtuConflict" xml:space="preserve"><value>UXTU может перезаписывать лимиты. Отключите в нём AutoReapply и ApplyOnStart.</value></data>
+  <data name="UxtuCheckFailed" xml:space="preserve"><value>Не удалось проверить настройки UXTU.</value></data>
+  <data name="StartupConflict" xml:space="preserve"><value>Имя PowerModes уже занято в автозагрузке.</value></data>
+  <data name="Unsaved" xml:space="preserve"><value>Есть несохранённые изменения.</value></data>
+  <data name="Discard" xml:space="preserve"><value>Не сохранять</value></data>
+  <data name="Changes" xml:space="preserve"><value>Есть изменения</value></data>
+  <data name="Saving" xml:space="preserve"><value>Сохранение…</value></data>
+  <data name="Saved" xml:space="preserve"><value>Сохранено</value></data>
+  <data name="SaveFailed" xml:space="preserve"><value>Не удалось сохранить</value></data>
+  <data name="DefaultValue" xml:space="preserve"><value>по умолч. {0}</value></data>
+  <data name="On" xml:space="preserve"><value>вкл</value></data>
+  <data name="Off" xml:space="preserve"><value>выкл</value></data>
+  <data name="Temperature" xml:space="preserve"><value>Предел температуры CPU</value></data>
+  <data name="TemperatureHint" xml:space="preserve"><value>От 40 до 80 °C</value></data>
+  <data name="Sustained" xml:space="preserve"><value>Длительная мощность</value></data>
+  <data name="SustainedHint" xml:space="preserve"><value>STAPM / Slow · от 5 до 65 Вт</value></data>
+  <data name="Peak" xml:space="preserve"><value>Пиковая мощность</value></data>
+  <data name="PeakHint" xml:space="preserve"><value>Кратковременная нагрузка · до 65 Вт</value></data>
+  <data name="Boost" xml:space="preserve"><value>Буст</value></data>
+  <data name="BoostHint" xml:space="preserve"><value>Частота выше базовых 3,8 ГГц</value></data>
+  <data name="Frequency" xml:space="preserve"><value>Макс. частота CPU</value></data>
+  <data name="FrequencyHint" xml:space="preserve"><value>800–5400 МГц или 0 без ограничения</value></data>
+  <data name="AllowBattery" xml:space="preserve"><value>Разрешить от батареи</value></data>
+  <data name="AlwaysAvailable" xml:space="preserve"><value>Этот режим доступен всегда</value></data>
+  <data name="NeedsAC" xml:space="preserve"><value>Для этого режима требуется питание от сети</value></data>
+  <data name="BatteryHint" xml:space="preserve"><value>Доступность режима при отключении питания</value></data>
+  <data name="ResetMode" xml:space="preserve"><value>Сбросить режим</value></data>
+  <data name="ResetDone" xml:space="preserve"><value>Исходные значения восстановлены</value></data>
+  <data name="Save" xml:space="preserve"><value>Сохранить</value></data>
+  <data name="BadTemperature" xml:space="preserve"><value>Температура от 40 до 80 °C</value></data>
+  <data name="BadPower" xml:space="preserve"><value>Мощность от 5 до 65 Вт</value></data>
+  <data name="BadPeak" xml:space="preserve"><value>Пиковая мощность от {0} до 65 Вт</value></data>
+  <data name="BadFrequency" xml:space="preserve"><value>Допустимо 0 или 800–5400 МГц</value></data>
+  <data name="BehaviorHint" xml:space="preserve"><value>Запуск Windows, питание и уведомления.</value></data>
+  <data name="Startup" xml:space="preserve"><value>Запускать вместе с Windows</value></data>
+  <data name="BootMode" xml:space="preserve"><value>Режим после включения</value></data>
+  <data name="Notifications" xml:space="preserve"><value>Уведомления при смене режима</value></data>
+  <data name="StartupPreview" xml:space="preserve"><value>В симуляции автозапуск Windows не меняется</value></data>
+  <data name="StartupHint" xml:space="preserve"><value>Открывать в области уведомлений</value></data>
+  <data name="BootHint" xml:space="preserve"><value>После сна сохраняется предыдущий режим</value></data>
+  <data name="NotificationHint" xml:space="preserve"><value>Показывать в углу экрана на 2 секунды</value></data>
+  <data name="CycleModes" xml:space="preserve"><value>Переключить режим по кругу</value></data>
+  <data name="ChangeHotkey" xml:space="preserve"><value>Изменить в разделе «Горячие клавиши»</value></data>
+  <data name="HotkeysHint" xml:space="preserve"><value>Переключайте режимы по кругу, даже когда панель закрыта.</value></data>
+  <data name="PressKeys" xml:space="preserve"><value>Нажмите клавиши…</value></data>
+  <data name="CancelCapture" xml:space="preserve"><value>Esc отменяет ввод</value></data>
+  <data name="SwitchMode" xml:space="preserve"><value>Переключить режим</value></data>
+  <data name="HotkeyHint" xml:space="preserve"><value>Нажмите кнопку и введите новое сочетание</value></data>
+  <data name="KeyDetails" xml:space="preserve"><value>При работе от батареи недоступные режимы пропускаются.&#10;&#10;Клавиша Fn на этом ноутбуке пока не проверена. По умолчанию используется Ctrl + Alt + Ё (клавиша под Esc). Обычное нажатие Ё остаётся свободным.</value></data>
+  <data name="ResetShortcut" xml:space="preserve"><value>По умолчанию</value></data>
+  <data name="ShortcutBusy" xml:space="preserve"><value>Сочетание уже занято</value></data>
+  <data name="BadShortcut" xml:space="preserve"><value>Нужны модификатор и буква, цифра или F-клавиша</value></data>
+  <data name="NoChange" xml:space="preserve"><value>Не менять</value></data>
+  <data name="Integrated" xml:space="preserve"><value>Встроенная</value></data>
+  <data name="Running" xml:space="preserve"><value>●  запущено</value></data>
+  <data name="Pending" xml:space="preserve"><value>Ждёт запуска</value></data>
+  <data name="SearchGame" xml:space="preserve"><value>Поиск по игре или .exe</value></data>
+  <data name="SearchApps" xml:space="preserve"><value>Поиск приложений</value></data>
+  <data name="SearchList" xml:space="preserve"><value>Поиск по списку</value></data>
+  <data name="AppsHint" xml:space="preserve"><value>Если запущено несколько приложений, действует самый мощный из их режимов.</value></data>
+  <data name="App" xml:space="preserve"><value>Приложение</value></data>
+  <data name="Mode" xml:space="preserve"><value>Режим</value></data>
+  <data name="Gpu" xml:space="preserve"><value>Видеокарта</value></data>
+  <data name="ClickExe" xml:space="preserve"><value>Нажмите, чтобы выбрать файл .exe</value></data>
+  <data name="BrowseFor" xml:space="preserve"><value>Выбрать файл для {0}</value></data>
+  <data name="AppMode" xml:space="preserve"><value>Режим для {0}</value></data>
+  <data name="AppGpu" xml:space="preserve"><value>Видеокарта для {0}</value></data>
+  <data name="DeleteApp" xml:space="preserve"><value>Удалить {0}</value></data>
+  <data name="Deleted" xml:space="preserve"><value>Удалено</value></data>
+  <data name="DeleteProfile" xml:space="preserve"><value>Удалить профиль</value></data>
+  <data name="NoApps" xml:space="preserve"><value>Нет подходящих приложений</value></data>
+  <data name="BindHint" xml:space="preserve"><value>Нажмите на название, чтобы указать .exe</value></data>
+  <data name="Browse" xml:space="preserve"><value>Выбрать .exe</value></data>
+  <data name="FromRunning" xml:space="preserve"><value>Из запущенных</value></data>
+  <data name="FileFilter" xml:space="preserve"><value>Приложения (*.exe)</value></data>
+  <data name="SelectApp" xml:space="preserve"><value>Выбрать приложение</value></data>
+  <data name="LocalExe" xml:space="preserve"><value>Выберите локальный файл .exe</value></data>
+  <data name="AlreadyAdded" xml:space="preserve"><value>Профиль уже существует</value></data>
+  <data name="Added" xml:space="preserve"><value>Добавлено</value></data>
+  <data name="PickProcess" xml:space="preserve"><value>Выбрать запущенное приложение</value></data>
+  <data name="Search" xml:space="preserve"><value>Поиск</value></data>
+  <data name="SearchProcess" xml:space="preserve"><value>Поиск процесса</value></data>
+  <data name="RunningApps" xml:space="preserve"><value>Запущенные приложения</value></data>
+  <data name="NoProcesses" xml:space="preserve"><value>Нет подходящих процессов</value></data>
+  <data name="LoadingProcesses" xml:space="preserve"><value>Поиск процессов…</value></data>
+  <data name="ManualReason" xml:space="preserve"><value>Выбран вручную</value></data>
+  <data name="TemporaryReason" xml:space="preserve"><value>Временный выбор пользователя</value></data>
+  <data name="BatteryReason" xml:space="preserve"><value>Ограничение от батареи</value></data>
+  <data name="RuleReason" xml:space="preserve"><value>Правило приложения</value></data>
+  <data name="RulePrefix" xml:space="preserve"><value>из-за {0}</value></data>
+  <data name="NoBatteryChoice" xml:space="preserve"><value>Этот режим недоступен при работе от батареи.</value></data>
+  <data name="CorruptSettings" xml:space="preserve"><value>Файл настроек повреждён. Копия сохранена, загружены исходные параметры.</value></data>
+  <data name="InvalidSettings" xml:space="preserve"><value>Проверьте настройки и сочетание клавиш.</value></data>
+  <data name="MissingMode" xml:space="preserve"><value>Не хватает настроек режима.</value></data>
+  <data name="InvalidPath" xml:space="preserve"><value>Укажите уникальный локальный путь к файлу .exe.</value></data>
+  <data name="InvalidBattery" xml:space="preserve"><value>От батареи «Простой» доступен всегда, а «Максимальный» недоступен.</value></data>
+  <data name="UnknownMode" xml:space="preserve"><value>Неизвестный режим.</value></data>
+  <data name="UnknownCommand" xml:space="preserve"><value>Неизвестная команда или пропущены параметры.</value></data>
+  <data name="BadRequest" xml:space="preserve"><value>Некорректный запрос.</value></data>
+  <data name="OutOfRange" xml:space="preserve"><value>Значение выходит за допустимые пределы режима.</value></data>
+  <data name="PreviewFile" xml:space="preserve"><value>Проверьте файл dry-run-state.json.</value></data>
+  <data name="DataAccess" xml:space="preserve"><value>Ошибка доступа к данным.</value></data>
+  <data name="Unconfirmed" xml:space="preserve"><value>Лимиты не подтверждены.</value></data>
+  <data name="UxtuMissing" xml:space="preserve"><value>UXTU CLI не найден.</value></data>
+  <data name="UxtuFailed" xml:space="preserve"><value>Не удалось запустить UXTU.</value></data>
+  <data name="UxtuTimeout" xml:space="preserve"><value>UXTU не отвечает.</value></data>
+  <data name="UxtuCode" xml:space="preserve"><value>UXTU вернул код {0}.</value></data>
+  <data name="RequestFailed" xml:space="preserve"><value>Служба не смогла выполнить запрос.</value></data>
+</root>

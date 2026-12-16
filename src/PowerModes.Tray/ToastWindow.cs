@@ -16,10 +16,9 @@ public sealed class ToastWindow : Window
         ShowActivated = false;
         Focusable = false;
         IsHitTestVisible = false;
-        var number = Ui.Text(mode.Number, 20, "AccentInk", true);
-        number.HorizontalAlignment = HorizontalAlignment.Center;
-        var mark = new Border { Background = mode.Color, Child = number, Width = 36, Height = 36, CornerRadius = new(8), Margin = new(0, 0, 13, 0) };
-        var title = Ui.Text(mode.Name + (state.Simulated ? "  ·  Симуляция" : " режим"), 15, bold: true);
+        var symbol = Icons.Icon(mode.PathData, 24, "AccentInk");
+        var mark = new Border { Background = mode.Color, Child = symbol, Width = 36, Height = 36, CornerRadius = new(8), Margin = new(0, 0, 13, 0) };
+        var title = Ui.Text(Locale.Format(state.Simulated ? S.SimulationNotification : S.Notification, mode.Name), 15, bold: true);
         var limits = Ui.Text(ModeView.Limits(state.Config.Modes[mode.Id]), 13, "Muted");
         limits.Margin = new(0, 2, 0, 0);
         Content = new Border

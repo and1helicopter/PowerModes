@@ -1,6 +1,6 @@
 # PowerModes
 
-Personal Windows 11 desktop app for one Lenovo Legion with a Ryzen 7 7840H, Radeon 780M and RTX 4060 Laptop. Russian UI, English identifiers and technical documentation. The UI follows the approved tray variant B, menu A and settings pages with Kartograf Graphite styling. See [README](README.md) and [screens](docs/screens).
+Personal Windows 11 desktop app for one Lenovo Legion with a Ryzen 7 7840H, Radeon 780M and RTX 4060 Laptop. Russian and English UI, English identifiers and technical documentation. The UI follows the approved tray variant B, menu A and settings pages with Kartograf Graphite styling. See [README](README.md) and [screens](docs/screens).
 
 ## Development boundary
 
@@ -15,7 +15,7 @@ Personal Windows 11 desktop app for one Lenovo Legion with a Ryzen 7 7840H, Rade
 
 1. PowerModes.Core owns ModeEngine, ModeSession, configuration, GameLibrary, validation, GPU tokens, wire contracts and the UXTU plan.
 2. PowerModes.Service owns the serial pipe loop, atomic settings, observation of processes and power, CPU sensor reads, enforcement and hardware boundaries.
-3. PowerModes.Tray owns all UI, single-instance activation, keyboard registration, GPU sensors, user preferences and autostart. Use Graphite.xaml for control styling.
+3. PowerModes.Tray owns all UI, single-instance activation, keyboard registration, GPU sensors, user preferences and autostart. Use Graphite.xaml for control styling, Icons.cs for symbols and Strings.resx / Strings.en.resx for UI text.
 4. PowerModes.Tests exercises the pure model and simulated Controller. RenderChecks is a Debug-only offline WPF render command.
 5. See [.github/copilot-instructions.md](.github/copilot-instructions.md), [roadmap](.github/plans/2026-12-16-power-modes-roadmap.md) and [conventions](.github/architecture/conventions.md).
 
@@ -28,4 +28,4 @@ dotnet test PowerModes.slnx
 dotnet src/PowerModes.Tray/bin/Debug/net10.0-windows/PowerModes.Tray.dll --render-check publish/screens
 ~~~
 
-Review the Russian UI at device scaling. Test mode and settings changes against the dry-run service. Report hardware validation separately and keep README, the architecture map, tests and roadmap up to date.
+Review both languages at device scaling. Test mode and settings changes against the dry-run service. Report hardware validation separately and keep README, the architecture map, tests and roadmap up to date.
