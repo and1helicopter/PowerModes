@@ -1,0 +1,175 @@
+using System.Text.Json;
+using PowerModes.Core;
+
+namespace PowerModes.Service;
+
+public sealed record EnvironmentState(bool OnBattery, string[] Paths, string Boot, int Resume = 0,
+    int Reset = 0, PowerMode[]? ActiveModes = null);
+
+public sealed record StoredState(Configuration Config, PowerMode Manual, PowerMode? Temporary, string Boot, bool Enabled);
+
+public static class Storage
+{
+    public static void Save<T>(string path, T state)
+    {
+        var temp = path + ".tmp";
+        File.WriteAllText(temp, JsonSerializer.Serialize(state, Protocol.Json));
+        File.Move(temp, path, true);
+    }
+
+    public static StoredState? Load(string path)
+    {
+        if (!File.Exists(path)) return null;
+        var saved = JsonSerializer.Deserialize<StoredState>(File.ReadAllText(path), Protocol.Json);
+        if (saved?.Config is null || !Enum.IsDefined(saved.Manual) ||
+            saved.Temporary is { } mode && !Enum.IsDefined(mode)) throw new JsonException();
+        saved.Config.Validate();
+        return saved;
+    }
+}
+
+public sealed class Controller
+{
+    private readonly IModeApplier _applier;
+    private readonly ModeSession _session = new();
+    private readonly string _path;
+    private readonly bool _simulated;
+    private StoredState? _saved;
+    private string? _startupError;
+    private string? _applyError;
+    private (PowerMode Mode, ModeSettings Profile, bool Battery, int Resume, int Reset)? _applied;
+    private long _lastAttempt;
+    private bool _enabled;
+    private string _boot = "";
+    public Configuration Config { get; private set; }
+
+    public Controller(string path, IModeApplier applier, bool simulated)
+    {
+        _path = path;
+        _applier = applier;
+        _simulated = simulated;
+        try { _saved = Storage.Load(path); }
+        catch (Exception error) when (error is ArgumentException or JsonException)
+        {
+            File.Move(path, path + $".{DateTime.UtcNow.Ticks}.bad");
+            _startupError = "Файл настроек повреждён. Копия сохранена, загружены исходные параметры.";
+        }
+        Config = _saved?.Config ?? Configuration.Fresh();
+        if (_saved is not null)
+        {
+            _session.Restore(_saved.Manual, _saved.Temporary);
+            _boot = _saved.Boot;
+            _enabled = _saved.Enabled;
+        }
+    }
+
+    // Called serially by one worker for ticks and requests, including when the tray has exited.
+    public async Task<Status> UpdateAsync(Request? request, EnvironmentState env, Func<Telemetry> readSensors,
+        long now, CancellationToken cancellationToken = default)
+    {
+        if (env.Boot != _boot)
+        {
+            _session.OnBoot(Config.Behavior.ModeAfterBoot);
+            _boot = env.Boot;
+            _enabled = Config.Behavior.StartWithWindows;
+            _applied = null;
+        }
+
+        var before = Config;
+        if (request is not null)
+        {
+            var candidate = Edit(request);
+            if (candidate != Config) candidate.Validate();
+            Config = candidate;
+        }
+
+        var rules = Config.Rules;
+        foreach (var path in env.Paths)
+        {
+            if (!Configuration.IsLocalExecutable(path)) continue;
+            var match = AppRuleMatcher.MatchOne(rules, path);
+            if (match is { ExecutablePath: null })
+            {
+                var updated = (AppRule[])rules.Clone();
+                updated[Array.IndexOf(rules, match)] = match with { ExecutablePath = path };
+                rules = updated;
+            }
+        }
+        if (rules != Config.Rules) Config = Config with { Rules = rules };
+        var running = AppRuleMatcher.Match(rules, env.Paths);
+        var active = running.Select(r => KeyValuePair.Create(r.ExecutablePath ?? r.Name, r.Mode))
+            .Concat((env.ActiveModes ?? []).Where(Enum.IsDefined).Select((m, i) => KeyValuePair.Create($"#{i}", m)));
+        _session.UpdateRuleProcesses(active, env.OnBattery, Config.Modes);
+        var decision = _session.SetBattery(env.OnBattery, Config.Modes);
+        if (request?.Operation is "setMode" or "next")
+        {
+            var mode = request.Operation == "next" ? ModeEngine.Next(decision.EffectiveMode, env.OnBattery, Config.Modes) : RequireMode(request);
+            if (!ModeEngine.CanSelect(mode, env.OnBattery, Config.Modes))
+                throw new ArgumentException("Этот режим недоступен при работе от батареи.");
+            _session.SetManual(mode);
+            decision = _session.Evaluate(env.OnBattery, Config.Modes);
+        }
+        if (request is not null) _enabled = true;
+        var winner = running.FirstOrDefault(r => r.Mode == decision.EffectiveMode);
+        if (decision.Reason == "Правило приложения" && winner is not null)
+            decision = decision with { Reason = $"из-за {winner.FileName ?? winner.Name}" };
+
+        var state = new StoredState(Config, _session.ManualMode, _session.TemporaryOverride, _boot, _enabled);
+        if (state != _saved)
+        {
+            try { Storage.Save(_path, state); }
+            catch
+            {
+                Config = before;
+                _session.Restore(_saved?.Manual ?? before.Behavior.ModeAfterBoot, _saved?.Temporary);
+                _boot = _saved?.Boot ?? "";
+                _enabled = _saved?.Enabled ?? false;
+                throw;
+            }
+            _saved = state;
+        }
+
+        var target = (decision.EffectiveMode, Config.Modes[decision.EffectiveMode], env.OnBattery, env.Resume, env.Reset);
+        if (_enabled && (_applied != target || now - _lastAttempt >= 10_000))
+        {
+            _lastAttempt = now;
+            _applied = target;
+            var plan = ModeEngine.BuildPlan(decision.EffectiveMode, target.Item2);
+            try
+            {
+                await _applier.ApplyAsync(plan, cancellationToken);
+                _applyError = null;
+                if (_simulated) Console.WriteLine($"SIMULATED {plan.Mode} {string.Join(' ', plan.UxtuArguments)} boost={plan.BoostMode} EPP={plan.Epp} maxMHz={plan.MaximumFrequencyMhz}");
+            }
+            catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+            {
+                _applyError = "Лимиты не подтверждены. " + ex.Message;
+            }
+        }
+        var sensors = request?.Sensors == true ? readSensors() : null;
+        return new(Config, decision, env.OnBattery, running.Select(r => r.ExecutablePath ?? r.Name).ToArray(),
+            sensors, _simulated, _applyError ?? _startupError);
+    }
+
+    private static PowerMode RequireMode(Request request) => request.Mode is { } mode && Enum.IsDefined(mode)
+        ? mode : throw new ArgumentException("Неизвестный режим.");
+
+    private Configuration Edit(Request request)
+    {
+        switch (request.Operation)
+        {
+            case "status" or "next" or "setMode":
+                if (request.Operation == "setMode") RequireMode(request);
+                return Config;
+            case "saveModeSettings" when request.Settings != null:
+            case "resetMode":
+                var mode = RequireMode(request);
+                var value = request.Operation == "resetMode" ? ModeSettings.Defaults[mode] : request.Settings!;
+                value.Validate(mode);
+                return Config with { Modes = new Dictionary<PowerMode, ModeSettings>(Config.Modes) { [mode] = value } };
+            case "saveRules" when request.Rules != null: return Config with { Rules = request.Rules };
+            case "saveBehavior" when request.Behavior != null: return Config with { Behavior = request.Behavior };
+            default: throw new ArgumentException("Неизвестная команда или пропущены параметры.");
+        }
+    }
+}

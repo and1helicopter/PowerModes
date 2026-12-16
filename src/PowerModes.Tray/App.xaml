@@ -1,0 +1,6 @@
+<Application x:Class="PowerModes.Tray.App" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" ShutdownMode="OnExplicitShutdown">
+  <Application.Resources>
+    <ResourceDictionary Source="Graphite.xaml"/>
+  </Application.Resources>
+</Application>

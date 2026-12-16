@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PowerModes.Core/PowerModes.Core.csproj" />
+    <Project Path="src/PowerModes.Service/PowerModes.Service.csproj" />
+    <Project Path="src/PowerModes.Tray/PowerModes.Tray.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PowerModes.Tests/PowerModes.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/PowerModes.HotkeyProbe/PowerModes.HotkeyProbe.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,22 @@
+# PowerModes contributor map
+
+Read [CLAUDE.md](../CLAUDE.md), [README](../README.md) and [conventions](architecture/conventions.md). Use the .NET 10 Windows desktop SDK. Build PowerModes.slnx, check dotnet format --verify-no-changes and run dotnet test. Preview is the development and test backend. The owner performs any elevated installation, machine changes and sensor acceptance explicitly.
+
+| Work | Source |
+|---|---|
+| Defaults, validation, battery, overrides, plan | src/PowerModes.Core/Modes.cs |
+| IPC records, GPU tokens, settings validation | src/PowerModes.Core/Protocol.cs |
+| Initial 48 rules | src/PowerModes.Core/GameLibrary.cs |
+| Service startup, ACL and requests | src/PowerModes.Service/Program.cs |
+| Apply, persistence and lifetime | src/PowerModes.Service/Controller.cs |
+| Processes, previews, CPU and boot | src/PowerModes.Service/EnvironmentReader.cs |
+| Explicit real backend | src/PowerModes.Service/HardwareAdapters.cs |
+| Tray, keyboard, polling and single instance | src/PowerModes.Tray/App.xaml.cs |
+| Graphite styles and helpers | Graphite.xaml and Visuals.cs in Tray |
+| Panel, menu, toast and icon | MainWindow.xaml, MainWindow.xaml.cs, ToastWindow.cs |
+| Navigation and pages | SettingsWindow.xaml, SettingsWindow.cs, SettingsPages.cs, ApplicationProfiles.cs |
+| NVIDIA and GPU settings | NvidiaSensors.cs and GpuPreferenceStore.cs |
+| Unit tests and render checks | tests/PowerModes.Tests and Tray/RenderChecks.cs |
+| Owner-only deployment | install/Install.ps1 and install/Uninstall.ps1 |
+
+Treat mode rules as Core behavior. Update tests with any change. The UI is Russian. Keep the temperature strip, default values, changed-field indications, mode colors, OS battery restrictions and simulation label visible. Use aliases from Tray/GlobalUsings.cs. Never add an arbitrary launch request to the protocol or activate hardware during ordinary build and test. Avoid implicit Git commits or push operations.
