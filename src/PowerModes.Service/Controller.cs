@@ -49,7 +49,7 @@ public sealed class Controller
         _path = path;
         _applier = applier;
         _simulated = simulated;
-        if (!simulated) _graphics = new(new LegionGraphics());
+        if (!simulated) _graphics = new(new LegionGraphics(), Path.Combine(Path.GetDirectoryName(path)!, "graphics-restore.json"));
         try { _saved = Storage.Load(path); }
         catch (Exception error) when (error is ArgumentException or JsonException)
         {
@@ -64,6 +64,8 @@ public sealed class Controller
             _enabled = _saved.Enabled;
         }
     }
+
+    internal void ReleaseGraphics() => _graphics?.ReleaseIdle();
 
     // Called serially by one worker for ticks and requests, including when the tray has exited.
     public async Task<Status> UpdateAsync(Request? request, EnvironmentState env, Func<Telemetry> readSensors,

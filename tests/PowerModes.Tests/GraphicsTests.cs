@@ -4,15 +4,26 @@ using PowerModes.Tray;
 
 namespace PowerModes.Tests;
 
-public class GraphicsTests
+public class GraphicsTests : IDisposable
 {
+    private readonly string _backup = Path.Combine(Path.GetTempPath(), $"PowerModes-{Guid.NewGuid()}.json");
+    public void Dispose() => File.Delete(_backup);
+
     private sealed class Hardware : IGraphicsHardware
     {
         public bool Ready;
         public int Requests;
         public List<bool> Notifications { get; } = [];
-        public bool IsReady() => Ready;
-        public bool RequestHybrid() { Requests++; return true; }
+        public bool Radeon = true;
+        public bool IgnoreWrites;
+        public GraphicsMode? Mode = GraphicsMode.Integrated;
+        public (bool Radeon, bool Rtx) Adapters() => (Radeon, Ready);
+        public GraphicsMode? ReadMode() => Mode;
+        public void SetMode(GraphicsMode mode)
+        {
+            Requests++;
+            if (!IgnoreWrites) Mode = mode;
+        }
         public void NotifyPresence(bool present) => Notifications.Add(present);
     }
 
@@ -22,8 +33,8 @@ public class GraphicsTests
     public void Gaming_connects_once_waits_for_enumeration_and_rechecks_after_resume(PowerMode mode)
     {
         var hw = new Hardware();
-        var gpu = new GamingGraphics(hw);
-        foreach (var other in new[] { PowerMode.Idle, PowerMode.Light, PowerMode.Medium })
+        var gpu = new GamingGraphics(hw, _backup);
+        foreach (var other in new[] { PowerMode.Light, PowerMode.Medium })
             gpu.Update(other, 0, false, 0);
         Assert.Equal(0, hw.Requests);
         Assert.Null(gpu.Update(mode, 0, false, 0));
@@ -37,6 +48,7 @@ public class GraphicsTests
         gpu.Update(mode, 0, false, 22000);
         Assert.Equal(1, hw.Requests);
         hw.Ready = false;
+        hw.Mode = GraphicsMode.Auto;
         gpu.Update(mode, 1, false, 23000);
         Assert.Equal(2, hw.Requests);
     }
@@ -45,7 +57,7 @@ public class GraphicsTests
     public void Missing_card_warns_without_repeated_writes_and_recovers_when_detected()
     {
         var hw = new Hardware();
-        var gpu = new GamingGraphics(hw);
+        var gpu = new GamingGraphics(hw, _backup);
         string? warning = null;
         for (var time = 0; time <= 30000; time += 1000)
             warning = gpu.Update(PowerMode.Game, 0, false, time);
@@ -54,6 +66,88 @@ public class GraphicsTests
         Assert.Equal([false], hw.Notifications);
         hw.Ready = true;
         Assert.Null(gpu.Update(PowerMode.Game, 0, false, 41000));
+    }
+
+    [Theory]
+    [InlineData(PowerMode.Light)]
+    [InlineData(PowerMode.Medium)]
+    public void Idle_disconnects_even_on_AC_and_restores_auto_after_restart(PowerMode next)
+    {
+        var hw = new Hardware { Mode = GraphicsMode.Auto, Ready = true };
+        var gpu = new GamingGraphics(hw, _backup);
+        Assert.Null(gpu.Update(PowerMode.Idle, 0, false, 0));
+        Assert.Equal(GraphicsMode.Integrated, hw.Mode);
+        hw.Ready = false;
+        Assert.Null(gpu.Update(PowerMode.Idle, 0, false, 1000));
+        Assert.Null(gpu.Update(PowerMode.Idle, 1, true, 2000));
+        Assert.Equal(1, hw.Requests);
+        gpu = new GamingGraphics(hw, _backup);
+        Assert.Null(gpu.Update(next, 0, true, 3000));
+        Assert.Equal(GraphicsMode.Auto, hw.Mode);
+        Assert.Null(gpu.Update(next, 0, true, 4000));
+        Assert.Null(gpu.Update(next, 0, true, 8000));
+        Assert.False(File.Exists(_backup));
+    }
+
+    [Fact]
+    public void Idle_warns_if_display_keeps_RTX_and_gaming_cancels_pending_detach()
+    {
+        var hw = new Hardware { Mode = GraphicsMode.Hybrid, Ready = true };
+        var gpu = new GamingGraphics(hw, _backup);
+        for (int time = 0; time < 15000; time += 1000)
+            Assert.Null(gpu.Update(PowerMode.Idle, 0, false, time));
+        Assert.Contains("RTX", gpu.Update(PowerMode.Idle, 0, false, 15000));
+        Assert.Equal([true, true, true], hw.Notifications);
+        Assert.Equal(1, hw.Requests);
+        Assert.Null(gpu.Update(PowerMode.Game, 0, false, 16000));
+        Assert.Equal(GraphicsMode.Hybrid, hw.Mode);
+        Assert.Null(gpu.Update(PowerMode.Game, 0, false, 17000));
+        Assert.False(File.Exists(_backup));
+    }
+
+    [Fact]
+    public void Idle_verifies_firmware_and_retries_rejected_write()
+    {
+        var hw = new Hardware { Mode = GraphicsMode.Hybrid, IgnoreWrites = true };
+        var gpu = new GamingGraphics(hw, _backup);
+        gpu.Update(PowerMode.Idle, 0, false, 0);
+        Assert.Contains("RTX", gpu.Update(PowerMode.Idle, 0, false, 15000));
+        hw.IgnoreWrites = false;
+        gpu.Update(PowerMode.Idle, 0, false, 30000);
+        Assert.Equal(GraphicsMode.Integrated, hw.Mode);
+        Assert.Null(gpu.Update(PowerMode.Idle, 0, false, 31000));
+        gpu.ReleaseIdle();
+        Assert.Equal(GraphicsMode.Hybrid, hw.Mode);
+        Assert.False(File.Exists(_backup));
+    }
+
+    [Fact]
+    public void Idle_reapplies_if_firmware_reconnects_the_card_and_accepts_late_detachment()
+    {
+        var hw = new Hardware();
+        var gpu = new GamingGraphics(hw, _backup);
+        Assert.Null(gpu.Update(PowerMode.Idle, 0, false, 0));
+        hw.Mode = GraphicsMode.Hybrid;
+        hw.Ready = true;
+        Assert.Null(gpu.Update(PowerMode.Idle, 0, false, 40000));
+        Assert.Equal(GraphicsMode.Integrated, hw.Mode);
+        Assert.NotNull(gpu.Update(PowerMode.Idle, 0, false, 55000));
+        hw.Ready = false;
+        Assert.Null(gpu.Update(PowerMode.Idle, 0, false, 65000));
+        Assert.Equal(1, hw.Requests);
+    }
+
+    [Fact]
+    public void Idle_leaves_dedicated_only_and_unsupported_hardware_alone()
+    {
+        var hw = new Hardware { Mode = GraphicsMode.Hybrid, Radeon = false, Ready = true };
+        var gpu = new GamingGraphics(hw, _backup);
+        Assert.NotNull(gpu.Update(PowerMode.Idle, 0, false, 0));
+        hw.Radeon = true;
+        hw.Mode = null;
+        Assert.NotNull(gpu.Update(PowerMode.Idle, 1, false, 1000));
+        Assert.Equal(0, hw.Requests);
+        Assert.False(File.Exists(_backup));
     }
 
     [Fact]

@@ -143,6 +143,7 @@ internal sealed class Server(string folder, SecurityIdentifier? owner)
             }
         }
         catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
+        finally { control.ReleaseGraphics(); }
 
         async Task<Reply> Respond(Request? request)
         {

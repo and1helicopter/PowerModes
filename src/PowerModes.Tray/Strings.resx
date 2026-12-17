@@ -180,4 +180,6 @@
   <data name="UxtuTimeout" xml:space="preserve"><value>UXTU не отвечает.</value></data>
   <data name="UxtuCode" xml:space="preserve"><value>UXTU вернул код {0}.</value></data>
   <data name="RequestFailed" xml:space="preserve"><value>Служба не смогла выполнить запрос.</value></data>
+  <data name="IdleGpuFailed" xml:space="preserve"><value>Не удалось отключить RTX 4060. Проверьте Hybrid и режим Optimus для экрана.</value></data>
+  <data name="RestoreGpuFailed" xml:space="preserve"><value>Не удалось восстановить режим графики Lenovo.</value></data>
 </root>
