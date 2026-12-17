@@ -129,9 +129,10 @@ public partial class MainWindow : Window
         Reason.ToolTip = Reason.Text;
         TestLabel.Visibility = state.Simulated ? Visibility.Visible : Visibility.Collapsed;
         var cap = state.Config.Modes[mode.Id].TemperatureLimitC;
-        _meters[0].Update(Locale.Format(S.Processor, cap), s.CpuTemperatureC, false, cap);
-        _meters[1].Update("NVIDIA GPU", s.GpuTemperatureC, s.NvidiaActive == false);
-        _meters[2].Update(S.VideoMemory, s.VramTemperatureC, s.NvidiaActive == false);
+        _meters[0].Update(Locale.Format(S.Processor, cap), s.CpuTemperatureC, null, cap);
+        _meters[1].Update("RTX 4060", s.GpuTemperatureC, _app.Graphics.NvidiaLabel(s));
+        _meters[2].Update(S.VideoMemory, s.VramTemperatureC, s.NvidiaActive == false ? S.Asleep : null);
+        Radeon.Text = _app.Graphics.RadeonText;
         CpuPower.Text = Ui.Watts(s.CpuWatts);
         CpuClock.Text = Ui.Frequency(s.CpuMhz);
         GpuPower.Text = Ui.Watts(s.GpuWatts);
@@ -181,9 +182,9 @@ public partial class MainWindow : Window
             Child = new StackPanel { Children = { new Grid { Children = { _value, icon } }, _label, _bar } };
         }
 
-        public void Update(string name, int? temperature, bool asleep, int cap = 95)
+        public void Update(string name, int? temperature, string? status, int cap = 95)
         {
-            _value.Text = asleep ? S.Asleep : Ui.Degrees(temperature);
+            _value.Text = status ?? Ui.Degrees(temperature);
             _value.FontSize = temperature.HasValue ? 23 : 16;
             _value.Foreground = Ui.Brush(temperature.HasValue ? "Ink" : "Muted");
             _label.Text = name;

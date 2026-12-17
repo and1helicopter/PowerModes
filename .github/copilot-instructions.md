@@ -17,7 +17,7 @@ Read [CLAUDE.md](../CLAUDE.md), [README](../README.md) and [conventions](archite
 | Mode symbols and executable icons | Icons.cs and PowerModes.ico |
 | Panel, menu, toast and icon | MainWindow.xaml, MainWindow.xaml.cs, ToastWindow.cs |
 | Navigation and pages | SettingsWindow.xaml, SettingsWindow.cs, SettingsPages.cs, ApplicationProfiles.cs |
-| NVIDIA and GPU settings | NvidiaSensors.cs and GpuPreferenceStore.cs |
+| GPU monitoring, preferences and Hybrid mode | GpuSensors.cs, GpuPreferenceStore.cs and Service/GamingGraphics.cs |
 | Unit tests and render checks | tests/PowerModes.Tests and Tray/RenderChecks.cs |
 | Owner-only deployment | install/Install.ps1 and install/Uninstall.ps1 |
 

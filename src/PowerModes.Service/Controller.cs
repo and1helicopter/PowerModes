@@ -34,6 +34,7 @@ public sealed class Controller
     private readonly ModeSession _session = new();
     private readonly string _path;
     private readonly bool _simulated;
+    private readonly GamingGraphics? _graphics;
     private StoredState? _saved;
     private string? _startupError;
     private string? _applyError;
@@ -48,6 +49,7 @@ public sealed class Controller
         _path = path;
         _applier = applier;
         _simulated = simulated;
+        if (!simulated) _graphics = new(new LegionGraphics());
         try { _saved = Storage.Load(path); }
         catch (Exception error) when (error is ArgumentException or JsonException)
         {
@@ -130,6 +132,7 @@ public sealed class Controller
         }
 
         var target = (decision.EffectiveMode, Config.Modes[decision.EffectiveMode], env.OnBattery, env.Resume, env.Reset);
+        var graphicsWarning = _enabled ? _graphics?.Update(decision.EffectiveMode, env.Resume, env.OnBattery, now) : null;
         if (_enabled && (_applied != target || now - _lastAttempt >= 10_000))
         {
             _lastAttempt = now;
@@ -148,7 +151,7 @@ public sealed class Controller
         }
         var sensors = request?.Sensors == true ? readSensors() : null;
         return new(Config, decision, env.OnBattery, running.Select(r => r.ExecutablePath ?? r.Name).ToArray(),
-            sensors, _simulated, _applyError ?? _startupError);
+            sensors, _simulated, _applyError ?? graphicsWarning ?? _startupError);
     }
 
     private static PowerMode RequireMode(Request request) => request.Mode is { } mode && Enum.IsDefined(mode)

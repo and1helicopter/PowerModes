@@ -20,6 +20,7 @@ public class ModeTests
         Assert.Equal(epp, plan.Epp);
         Assert.Equal(frequency, plan.MaximumFrequencyMhz);
         Assert.Equal(mode is PowerMode.Game or PowerMode.Max, plan.UxtuArguments.Any(arg => arg.StartsWith("--vrm-current")));
+        Assert.DoesNotContain(plan.UxtuArguments, arg => arg.StartsWith("--vrmgfx-current=", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]

@@ -38,6 +38,7 @@ public partial class App
 
             void CaptureLanguage()
             {
+                Graphics = new(37, 2147483648, 536870912, true);
                 Directory.CreateDirectory(output);
                 State = initial with { Decision = new(PowerMode.Idle, PowerMode.Idle, "Выбран вручную"), Sensors = new(44, 9, 2100, false, null, null, 0) };
                 settings.Width = 896;

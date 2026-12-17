@@ -75,7 +75,7 @@ public sealed partial class SettingsWindow : Window
         _numbers.Clear();
         Readings.Children.Clear();
         Navigation.Children.Clear();
-        foreach (var caption in new[] { "CPU", "NVIDIA GPU", S.VideoMemory, S.CpuPower, S.CpuClock, S.GpuPower })
+        foreach (var caption in new[] { "CPU", "RTX 4060", S.VideoMemory, S.CpuPower, S.CpuClock, S.GpuPower })
         {
             var number = Ui.Text("", 15, bold: true);
             number.FontFamily = Ui.Resource<FontFamily>("Numbers");
@@ -194,7 +194,8 @@ public sealed partial class SettingsWindow : Window
         Badge.ToolTip = _app.Online ? S.SimulationInfo : S.ServiceOffline;
         BadgeText.Text = _app.Online ? S.Simulation : S.Offline;
         _numbers[0].Text = $"{Ui.Degrees(s.CpuTemperatureC)} / {state.Config.Modes[mode.Id].TemperatureLimitC}°";
-        _numbers[1].Text = s.NvidiaActive == false ? S.Asleep : Ui.Degrees(s.GpuTemperatureC);
+        _numbers[1].Text = _app.Graphics.NvidiaLabel(s) ?? Ui.Degrees(s.GpuTemperatureC);
+        Radeon.Text = _app.Graphics.RadeonText;
         _numbers[2].Text = s.NvidiaActive == false ? S.Asleep : Ui.Degrees(s.VramTemperatureC);
         _numbers[3].Text = Ui.Watts(s.CpuWatts);
         _numbers[4].Text = Ui.Frequency(s.CpuMhz);

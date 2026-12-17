@@ -17,7 +17,8 @@ public partial class App : Application
     private Forms.NotifyIcon? _icon;
     private readonly DispatcherTimer _poll = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly SemaphoreSlim _serial = new(1);
-    private readonly NvidiaSensors _gpu = new();
+    private readonly GpuSensors _gpu = new();
+    internal GpuReadings Graphics { get; private set; } = new();
     private UserPreferences _prefs = null!;
     private HwndSource? _messages;
     private Hotkey? _registered;
@@ -137,7 +138,9 @@ public partial class App : Application
             state.Config.Validate();
             if (!Enum.IsDefined(state.Decision.EffectiveMode)) throw new JsonException();
             var sensors = state.Sensors;
-            if (!_preview && sensors != null && VisibleReadings) sensors = await Task.Run(() => _gpu.Sample(sensors));
+            if (!_preview && sensors != null && VisibleReadings)
+                (sensors, Graphics) = await Task.Run(() => _gpu.Sample(sensors));
+            else Graphics = _preview && sensors != null ? new(12, 1536L << 20, 512L << 20, true) : new();
             if (Exiting) return false;
             State = state with { Sensors = sensors };
             _error = null;
@@ -174,6 +177,7 @@ public partial class App : Application
             or JsonException or ArgumentException or System.ComponentModel.Win32Exception)
         {
             Online = false;
+            Graphics = new();
             _error = _preview ? S.PreviewOffline : S.Reconnecting;
             State = State with { Sensors = null };
             return false;

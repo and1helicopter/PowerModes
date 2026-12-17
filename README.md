@@ -59,6 +59,8 @@ Set runningPaths to [] to close all simulated games, or null for real running ap
 - The strongest active application rule wins. A manual selection during a rule overrides all rules until the last matching process exits, including processes that start later. The previous manual selection then returns.
 - Battery skips unavailable modes. A manual Max changes to Game and stays there when plugged back in. Rule-based Max returns on AC. Idle is always available.
 - CPU limits are requests to firmware. A configured ceiling is not a measured guarantee. There is no automatic load-based switching, fan control or change to Lenovo Legion Toolkit or NVIDIA Overlay.
+- On the Lenovo 82XT, the installed service checks for the RTX 4060 when Gaming or Maximum takes effect, after resume and on power source changes. If the GPU is absent in iGPU-only or Hybrid Auto, PowerModes requests standard Hybrid through Lenovo GameZone and checks Windows for the adapter. It leaves Hybrid enabled when you leave the profile or uninstall. To switch back, select the desired GPU mode in Lenovo Legion Toolkit. Start the game after the card appears. An available card can still sleep without work.
+- The Radeon 780M row shows the busiest GPU engine and dedicated and shared memory in use. Load needs two Windows counter samples. RTX status is separate from temperature monitoring.
 
 ## Build and verify
 

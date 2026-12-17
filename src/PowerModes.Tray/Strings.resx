@@ -38,7 +38,13 @@
   <data name="VideoMemory" xml:space="preserve"><value>Видеопамять</value></data>
   <data name="CpuPower" xml:space="preserve"><value>Мощность CPU</value></data>
   <data name="CpuClock" xml:space="preserve"><value>Частота CPU</value></data>
-  <data name="GpuPower" xml:space="preserve"><value>Мощность GPU</value></data>
+  <data name="GpuPower" xml:space="preserve"><value>Мощность RTX</value></data>
+  <data name="GpuDetached" xml:space="preserve"><value>откл.</value></data>
+  <data name="GpuBusy" xml:space="preserve"><value>активна</value></data>
+  <data name="GpuGiB" xml:space="preserve"><value>{0:F1} ГиБ</value></data>
+  <data name="GpuMiB" xml:space="preserve"><value>{0:F0} МиБ</value></data>
+  <data name="RadeonStats" xml:space="preserve"><value>{0}  ·  Выделено {1}  ·  Общая {2}</value></data>
+  <data name="HybridFailed" xml:space="preserve"><value>RTX 4060 недоступна. Проверьте режим Hybrid в Lenovo Legion Toolkit.</value></data>
   <data name="Asleep" xml:space="preserve"><value>спит</value></data>
   <data name="Unavailable" xml:space="preserve"><value>н/д</value></data>
   <data name="Watt" xml:space="preserve"><value>Вт</value></data>

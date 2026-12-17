@@ -7,5 +7,6 @@
 - [x] Implement gated service adapters, CPU-only LHM, GPU engine activity gate, NVML opt-in, reversible preferences, startup and owner-run deployment scripts.
 - [x] Build, format, run tests, inspect WPF screenshots and exercise the dry-run service.
 - [x] Add persistent Russian and English language selection, symbols for the five modes, native application icons and checks for both languages.
+- [x] Display Radeon 780M utilization and memory, and request Hybrid for an unavailable RTX 4060 in Gaming and Maximum on 82XT. Firmware switching still needs device acceptance.
 - [ ] Owner acceptance of elevated installation, limits, sleep, cold/hybrid boot, service recovery, GPU gate, sensor readings, game-specific choices and restoration. See README.
 - [ ] Determine whether firmware exposes a usable Fn+backtick event. Keep Ctrl+Alt+backtick available.

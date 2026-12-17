@@ -39,7 +39,13 @@
       </Grid>
       <Border DockPanel.Dock="Top" Background="{StaticResource Base}" Padding="18,8,18,10" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,1">
         <DockPanel>
-          <StackPanel x:Name="Readings" Orientation="Horizontal" DockPanel.Dock="Left"/>
+          <StackPanel DockPanel.Dock="Left">
+            <StackPanel x:Name="Readings" Orientation="Horizontal"/>
+            <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+              <TextBlock Text="Radeon 780M" FontSize="12" FontWeight="SemiBold" Margin="0,0,12,0"/>
+              <TextBlock x:Name="Radeon" Style="{StaticResource Sub}"/>
+            </StackPanel>
+          </StackPanel>
           <StackPanel VerticalAlignment="Center" HorizontalAlignment="Right">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
               <Image x:Name="ModeSymbol" Width="18" Height="18" Margin="0,0,8,0"/>

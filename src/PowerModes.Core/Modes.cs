@@ -183,7 +183,8 @@ public static class ModeEngine
         };
         if (mode is PowerMode.Game or PowerMode.Max)
         {
-            args.AddRange(["--vrm-current=180000", "--vrmmax-current=180000", "--vrmsoc-current=180000", "--vrmsocmax-current=180000", "--vrmgfx-current=180000"]);
+            // UXTU 26.4 CLI omits --vrmgfx-current even when the GUI saves it in a preset.
+            args.AddRange(["--vrm-current=180000", "--vrmmax-current=180000", "--vrmsoc-current=180000", "--vrmsocmax-current=180000"]);
         }
         return new(mode, settings, args, settings.BoostEnabled ? 4 : 0,
             mode switch { PowerMode.Idle => 90, PowerMode.Light => 80, PowerMode.Medium => 60, PowerMode.Game => 50, _ => 33 },

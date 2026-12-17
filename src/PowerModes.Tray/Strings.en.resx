@@ -38,8 +38,14 @@
   <data name="VideoMemory" xml:space="preserve"><value>Video memory</value></data>
   <data name="CpuPower" xml:space="preserve"><value>CPU power</value></data>
   <data name="CpuClock" xml:space="preserve"><value>CPU clock</value></data>
-  <data name="GpuPower" xml:space="preserve"><value>GPU power</value></data>
+  <data name="GpuPower" xml:space="preserve"><value>RTX power</value></data>
   <data name="Asleep" xml:space="preserve"><value>asleep</value></data>
+  <data name="GpuDetached" xml:space="preserve"><value>offline</value></data>
+  <data name="GpuBusy" xml:space="preserve"><value>active</value></data>
+  <data name="GpuGiB" xml:space="preserve"><value>{0:F1} GiB</value></data>
+  <data name="GpuMiB" xml:space="preserve"><value>{0:F0} MiB</value></data>
+  <data name="RadeonStats" xml:space="preserve"><value>{0}  ·  Dedicated {1}  ·  Shared {2}</value></data>
+  <data name="HybridFailed" xml:space="preserve"><value>RTX 4060 unavailable. Check Hybrid mode in Lenovo Legion Toolkit.</value></data>
   <data name="Unavailable" xml:space="preserve"><value>N/A</value></data>
   <data name="Watt" xml:space="preserve"><value>W</value></data>
   <data name="GHz" xml:space="preserve"><value>GHz</value></data>

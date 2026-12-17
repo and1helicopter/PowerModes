@@ -1,6 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <InternalsVisibleTo Include="PowerModes.Tests" />
     <ProjectReference Include="..\PowerModes.Core\PowerModes.Core.csproj" />
   </ItemGroup>
 

@@ -21,6 +21,7 @@ Service, Tray and Tests target net10.0-windows. Both executable projects depend 
 - The server accepts one newline-terminated UTF-8 JSON request per connection, limited to 256 KiB. The commands are status, setMode, next, saveModeSettings, resetMode, saveRules and saveBehavior. No raw tuning arguments, paths to launch or administrative actions. Success contains state with config, decision, onBattery, running, optional sensors, simulated and warning. Bad requests return an error.
 - Periodic ticks run independently of the UI. EnvironmentReader detects cold and hybrid boot via Kernel-Boot 27 and service power events, polls relevant executables and checks power state. Controller persists manual choice, override, boot ID and configuration atomically. When startup is off it waits for the first tray request after a new boot. Reapply at mode, profile, battery, resume and reset changes, and every 10 s. An apply error is reported separately from the requested mode.
 - Elevated UXTU invocation uses a fixed Program Files location and validated arguments. The script backs up and disables competing GUI reapply settings. The tray checks for renewed conflicts.
+- GamingGraphics runs only in the installed service. On 82XT it requests Hybrid via Lenovo GameZone if Gaming/Maximum needs an absent RTX 4060, then checks PnP on subsequent ticks. It never forces GPU ejection or changes the MUX. GpuSensors reads Windows counters by adapter LUID, including Radeon load and memory.
 
 ## Tray
 
