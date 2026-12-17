@@ -44,7 +44,6 @@ public class GraphicsTests : IDisposable
         Assert.Null(gpu.Update(mode, 0, false, 2000));
         Assert.Equal([true], hw.Notifications);
         gpu.Update(mode, 0, false, 20000);
-        gpu.Update(PowerMode.Medium, 0, false, 21000);
         gpu.Update(mode, 0, false, 22000);
         Assert.Equal(1, hw.Requests);
         hw.Ready = false;
@@ -71,7 +70,7 @@ public class GraphicsTests : IDisposable
     [Theory]
     [InlineData(PowerMode.Light)]
     [InlineData(PowerMode.Medium)]
-    public void Idle_disconnects_even_on_AC_and_restores_auto_after_restart(PowerMode next)
+    public void Low_modes_keep_RTX_disconnected_across_restart_and_restore_on_stop(PowerMode next)
     {
         var hw = new Hardware { Mode = GraphicsMode.Auto, Ready = true };
         var gpu = new GamingGraphics(hw, _backup);
@@ -83,20 +82,24 @@ public class GraphicsTests : IDisposable
         Assert.Equal(1, hw.Requests);
         gpu = new GamingGraphics(hw, _backup);
         Assert.Null(gpu.Update(next, 0, true, 3000));
+        Assert.Equal(GraphicsMode.Integrated, hw.Mode);
+        Assert.Equal(1, hw.Requests);
+        gpu.ReleaseIdle();
         Assert.Equal(GraphicsMode.Auto, hw.Mode);
-        Assert.Null(gpu.Update(next, 0, true, 4000));
-        Assert.Null(gpu.Update(next, 0, true, 8000));
         Assert.False(File.Exists(_backup));
     }
 
-    [Fact]
-    public void Idle_warns_if_display_keeps_RTX_and_gaming_cancels_pending_detach()
+    [Theory]
+    [InlineData(PowerMode.Idle)]
+    [InlineData(PowerMode.Light)]
+    [InlineData(PowerMode.Medium)]
+    public void Low_modes_warn_if_display_keeps_RTX_and_gaming_cancels_pending_detach(PowerMode mode)
     {
         var hw = new Hardware { Mode = GraphicsMode.Hybrid, Ready = true };
         var gpu = new GamingGraphics(hw, _backup);
         for (int time = 0; time < 15000; time += 1000)
-            Assert.Null(gpu.Update(PowerMode.Idle, 0, false, time));
-        Assert.Contains("RTX", gpu.Update(PowerMode.Idle, 0, false, 15000));
+            Assert.Null(gpu.Update(mode, 0, false, time));
+        Assert.Contains("RTX", gpu.Update(mode, 0, false, 15000));
         Assert.Equal([true, true, true], hw.Notifications);
         Assert.Equal(1, hw.Requests);
         Assert.Null(gpu.Update(PowerMode.Game, 0, false, 16000));

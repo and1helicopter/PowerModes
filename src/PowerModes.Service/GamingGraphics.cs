@@ -20,7 +20,6 @@ internal sealed class GamingGraphics(IGraphicsHardware hardware, string restoreP
 {
     private const string Failed = "RTX 4060 недоступна. Проверьте режим Hybrid в Lenovo Legion Toolkit.";
     private const string IdleFailed = "Не удалось отключить RTX 4060. Проверьте Hybrid и режим Optimus для экрана.";
-    private const string RestoreFailed = "Не удалось восстановить режим графики Lenovo.";
     private (PowerMode Mode, int Resume, bool Battery)? _target;
     private long _started;
     private long _nextCheck;
@@ -32,29 +31,28 @@ internal sealed class GamingGraphics(IGraphicsHardware hardware, string restoreP
 
     public string? Update(PowerMode mode, int resume, bool battery, long now)
     {
-        var idle = mode == PowerMode.Idle;
-        var gaming = mode is PowerMode.Game or PowerMode.Max;
+        var integrated = mode is PowerMode.Idle or PowerMode.Light or PowerMode.Medium;
+        var gaming = !integrated;
         var target = (mode, resume, battery);
         if (_target != target)
         {
             _target = target;
             _detached = false;
             _started = _nextWrite = now;
-            _notifications = idle ? 3 : 0;
+            _notifications = integrated ? 3 : 0;
             _nextNotify = now + 5000;
             _warning = null;
         }
         else if (now < _nextCheck) return _warning;
 
         _nextCheck = now + 10000;
-        var failure = idle ? IdleFailed : gaming ? Failed : RestoreFailed;
+        var failure = integrated ? IdleFailed : Failed;
         try
         {
             var restoring = File.Exists(restorePath);
-            if (!idle && !gaming && !restoring) return _warning = null;
 
             var (radeon, rtx) = hardware.Adapters();
-            if (idle && !radeon) return _warning = IdleFailed;
+            if (integrated && !radeon) return _warning = IdleFailed;
             if (_detached && rtx)
             {
                 _detached = false;
@@ -65,18 +63,17 @@ internal sealed class GamingGraphics(IGraphicsHardware hardware, string restoreP
             var current = hardware.ReadMode();
             if (current == null) return _warning = gaming && rtx && !restoring ? null : failure;
 
-            var desired = idle ? GraphicsMode.Integrated :
-                gaming ? GraphicsMode.Hybrid : ReadBackup();
+            var desired = integrated ? GraphicsMode.Integrated : GraphicsMode.Hybrid;
             if (gaming && !restoring && current == GraphicsMode.Auto && rtx)
                 return _warning = null;
 
             if (current != desired && now >= _nextWrite)
             {
                 // Preserve the owner's Hybrid/Auto choice across service restarts.
-                if (idle && !restoring) Storage.Save(restorePath, current.Value);
+                if (integrated && !restoring) Storage.Save(restorePath, current.Value);
                 _nextWrite = now + 30000;
                 hardware.SetMode(desired);
-                _notifications = idle ? 3 : 1;
+                _notifications = integrated ? 3 : 1;
                 _nextNotify = now + 5000;
                 _started = now;
                 _nextCheck = now + 1000;
@@ -84,8 +81,8 @@ internal sealed class GamingGraphics(IGraphicsHardware hardware, string restoreP
             }
 
             var confirmed = current == desired;
-            var ready = confirmed && (idle ? !rtx : !gaming || rtx);
-            if (confirmed && _notifications > 0 && (now >= _nextNotify || !idle && rtx))
+            var ready = confirmed && (integrated ? !rtx : rtx);
+            if (confirmed && _notifications > 0 && (now >= _nextNotify || !integrated && rtx))
             {
                 _notifications = ready ? 0 : _notifications - 1;
                 _nextNotify = now + 5000;
@@ -93,17 +90,13 @@ internal sealed class GamingGraphics(IGraphicsHardware hardware, string restoreP
             }
             if (ready)
             {
-                _detached = idle;
-                if (!idle)
+                _detached = integrated;
+                _notifications = 0;
+                if (gaming)
                 {
-                    if (_notifications > 0) _nextCheck = _nextNotify;
-                    else
-                    {
-                        if (restoring) File.Delete(restorePath);
-                        _nextCheck = long.MaxValue;
-                    }
+                    if (restoring) File.Delete(restorePath);
+                    _nextCheck = long.MaxValue;
                 }
-                else _notifications = 0;
                 return _warning = null;
             }
             if (now - _started < 15000)
