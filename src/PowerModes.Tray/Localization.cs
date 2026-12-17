@@ -43,7 +43,8 @@ internal static class Locale
         nameof(S.NoBatteryChoice), nameof(S.CorruptSettings), nameof(S.InvalidSettings), nameof(S.MissingMode),
         nameof(S.InvalidPath), nameof(S.InvalidBattery), nameof(S.UnknownMode), nameof(S.UnknownCommand),
         nameof(S.ProfilesTooLarge), nameof(S.BadRequest), nameof(S.OutOfRange), nameof(S.PreviewFile), nameof(S.UxtuMissing),
-        nameof(S.UxtuFailed), nameof(S.UxtuTimeout), nameof(S.HybridFailed), nameof(S.IdleGpuFailed), nameof(S.RestoreGpuFailed)
+        nameof(S.UxtuFailed), nameof(S.UxtuTimeout), nameof(S.HybridFailed), nameof(S.IdleGpuFailed), nameof(S.RestoreGpuFailed),
+        nameof(S.GpuWaiting), nameof(S.GpuEjectRejected)
     }.ToDictionary(Neutral, StringComparer.Ordinal);
 
     public static string ServiceText(string text)

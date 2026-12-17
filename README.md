@@ -44,7 +44,7 @@ Preview files are under %LOCALAPPDATA%\PowerModes\Preview. The service stores se
 }
 ~~~
 
-Set runningPaths to [] to close all simulated games, or null for real running applications. Set onBattery to null for Windows power status. A new boot string simulates cold or hybrid boot. Increment resume or reset to reapply. Use nvidiaActive false to show «спит» and null VRAM temperature for «н/д». The preview accepts an optional --data directory on the service command line.
+Set runningPaths to [] to close all simulated games, or null for real running applications. Set onBattery to null for Windows power status. A new boot string simulates cold or hybrid boot. Increment resume or reset to reapply. Use nvidiaActive false to simulate a disconnected RTX and show Radeon memory. With nvidiaActive true, a null VRAM temperature still shows the simulated RTX memory usage. The preview accepts an optional --data directory on the service command line.
 
 ## Rules
 
@@ -59,9 +59,9 @@ Set runningPaths to [] to close all simulated games, or null for real running ap
 - The strongest active application rule wins. A manual selection during a rule overrides all rules until the last matching process exits, including processes that start later. The previous manual selection then returns.
 - Battery skips unavailable modes. A manual Max changes to Game and stays there when plugged back in. Rule-based Max returns on AC. Idle is always available.
 - CPU limits are requests to firmware. A configured ceiling is not a measured guarantee. There is no automatic load-based switching, fan control or change to Lenovo Legion Toolkit or NVIDIA Overlay.
-- On the Lenovo 82XT, Idle, Light and Medium request Hybrid iGPU-only through Lenovo GameZone on both AC and battery. The service checks that Radeon is available before switching, then checks the firmware mode and Windows adapter list. If the RTX 4060 is still available after 15 seconds, check that Hybrid is enabled and the display can use Optimus. A display routed through NVIDIA can prevent detachment. PowerModes never kills applications, disables a driver or changes the display MUX.
+- On the Lenovo 82XT, Idle, Light and Medium request Hybrid iGPU-only through Lenovo GameZone on both AC and battery. The service checks that Radeon is available before switching, then checks the firmware mode and Windows adapter list. If the built-in RTX remains present after five seconds with iGPU-only confirmed, the service requests safe Windows ejection only when the card is removable, ejectable and in D3. Windows can veto the request. While the card is awake, the service checks for sleep every two seconds. After an actual ejection request it waits at least 30 seconds before retrying. After 15 seconds it distinguishes waiting for sleep from a rejected request. With the panel or settings open, Windows GPU engine deltas identify the process with the most measured RTX work in the last interval. This does not establish which process woke the card. NVML stays off in these three modes. A display routed through NVIDIA can prevent detachment. PowerModes never kills applications, disables a driver or changes the display MUX.
 - The service saves the previous Hybrid or Hybrid Auto setting in `graphics-restore.json` and attempts restoration on service stop. Gaming and Maximum request standard Hybrid when needed, even during a pending Idle transition. Wait for the RTX to appear before starting a game. Standard Hybrid can remain enabled after gaming.
-- The Radeon 780M row shows the busiest GPU engine and dedicated and shared memory in use. Load needs two Windows counter samples. RTX status is separate from temperature monitoring.
+- The Radeon 780M row shows the busiest GPU engine and dedicated and shared memory in use. Load needs two Windows counter samples. The memory tile and settings show dedicated usage for the RTX 4060 when present, otherwise for the Radeon 780M. The bar and tooltip use the dedicated capacity reported by Windows when available. RTX memory temperature appears in the caption if provided.
 
 ## Build and verify
 

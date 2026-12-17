@@ -36,6 +36,9 @@
   <data name="SimulationNotification" xml:space="preserve"><value>{0}  ·  Симуляция</value></data>
   <data name="Processor" xml:space="preserve"><value>Процессор · ≤{0}°</value></data>
   <data name="VideoMemory" xml:space="preserve"><value>Видеопамять</value></data>
+  <data name="RtxMemory" xml:space="preserve"><value>Память RTX</value></data>
+  <data name="RadeonMemory" xml:space="preserve"><value>Память 780M</value></data>
+  <data name="MemoryUsage" xml:space="preserve"><value>Выделенная видеопамять {0} · занято {1} из {2}</value></data>
   <data name="CpuPower" xml:space="preserve"><value>Мощность CPU</value></data>
   <data name="CpuClock" xml:space="preserve"><value>Частота CPU</value></data>
   <data name="GpuPower" xml:space="preserve"><value>Мощность RTX</value></data>
@@ -182,4 +185,7 @@
   <data name="RequestFailed" xml:space="preserve"><value>Служба не смогла выполнить запрос.</value></data>
   <data name="IdleGpuFailed" xml:space="preserve"><value>Не удалось отключить RTX 4060. Проверьте Hybrid и режим Optimus для экрана.</value></data>
   <data name="RestoreGpuFailed" xml:space="preserve"><value>Не удалось восстановить режим графики Lenovo.</value></data>
+  <data name="GpuWaiting" xml:space="preserve"><value>RTX 4060 ещё не перешла в сон. Отключение продолжится автоматически.</value></data>
+  <data name="GpuEjectRejected" xml:space="preserve"><value>Windows отклонила отключение RTX 4060. Служба повторит попытку.</value></data>
+  <data name="GpuProcess" xml:space="preserve"><value>Сейчас RTX 4060 использует процесс {0}.</value></data>
 </root>

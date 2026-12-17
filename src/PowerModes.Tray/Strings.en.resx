@@ -36,6 +36,9 @@
   <data name="SimulationNotification" xml:space="preserve"><value>{0}  ·  Simulation</value></data>
   <data name="Processor" xml:space="preserve"><value>CPU · ≤{0}°</value></data>
   <data name="VideoMemory" xml:space="preserve"><value>Video memory</value></data>
+  <data name="RtxMemory" xml:space="preserve"><value>RTX memory</value></data>
+  <data name="RadeonMemory" xml:space="preserve"><value>780M memory</value></data>
+  <data name="MemoryUsage" xml:space="preserve"><value>{0} dedicated video memory · {1} of {2} used</value></data>
   <data name="CpuPower" xml:space="preserve"><value>CPU power</value></data>
   <data name="CpuClock" xml:space="preserve"><value>CPU clock</value></data>
   <data name="GpuPower" xml:space="preserve"><value>RTX power</value></data>
@@ -182,4 +185,7 @@
   <data name="RequestFailed" xml:space="preserve"><value>The service could not complete the request.</value></data>
   <data name="IdleGpuFailed" xml:space="preserve"><value>Could not disconnect the RTX 4060. Check Hybrid and the display's Optimus mode.</value></data>
   <data name="RestoreGpuFailed" xml:space="preserve"><value>Could not restore the Lenovo graphics mode.</value></data>
+  <data name="GpuWaiting" xml:space="preserve"><value>Waiting for the RTX 4060 to sleep before disconnecting it automatically.</value></data>
+  <data name="GpuEjectRejected" xml:space="preserve"><value>Windows rejected the RTX 4060 eject request. The service will retry.</value></data>
+  <data name="GpuProcess" xml:space="preserve"><value>{0} is currently using the RTX 4060.</value></data>
 </root>

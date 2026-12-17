@@ -8,6 +8,7 @@ public sealed partial class SettingsWindow : Window
     private readonly App _app;
     private readonly List<Button> _nav = [];
     private readonly List<TextBlock> _numbers = [];
+    private TextBlock _memoryCaption = null!;
     private int _index = -1;
     private Button? _useMode;
     private bool _dirty;
@@ -79,11 +80,13 @@ public sealed partial class SettingsWindow : Window
         {
             var number = Ui.Text("", 15, bold: true);
             number.FontFamily = Ui.Resource<FontFamily>("Numbers");
+            var label = Ui.Text(caption, 12, "Muted");
+            if (_numbers.Count == 2) _memoryCaption = label;
             _numbers.Add(number);
             Readings.Children.Add(new StackPanel
             {
                 Margin = new(0, 0, 20, 0),
-                Children = { Ui.Text(caption, 12, "Muted"), number }
+                Children = { label, number }
             });
         }
         Group(S.Modes);
@@ -196,7 +199,9 @@ public sealed partial class SettingsWindow : Window
         _numbers[0].Text = $"{Ui.Degrees(s.CpuTemperatureC)} / {state.Config.Modes[mode.Id].TemperatureLimitC}°";
         _numbers[1].Text = _app.Graphics.NvidiaLabel(s) ?? Ui.Degrees(s.GpuTemperatureC);
         Radeon.Text = _app.Graphics.RadeonText;
-        _numbers[2].Text = s.NvidiaActive == false ? S.Asleep : Ui.Degrees(s.VramTemperatureC);
+        _memoryCaption.Text = _app.Graphics.MemoryLabel(s);
+        _numbers[2].Text = _app.Graphics.MemoryText;
+        _numbers[2].ToolTip = _app.Graphics.MemoryHint;
         _numbers[3].Text = Ui.Watts(s.CpuWatts);
         _numbers[4].Text = Ui.Frequency(s.CpuMhz);
         _numbers[5].Text = Ui.Watts(s.GpuWatts);

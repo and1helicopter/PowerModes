@@ -38,7 +38,7 @@ public partial class App
 
             void CaptureLanguage()
             {
-                Graphics = new(37, 2147483648, 536870912, true);
+                Graphics = GpuReadings.Preview(false);
                 Directory.CreateDirectory(output);
                 State = initial with { Decision = new(PowerMode.Idle, PowerMode.Idle, "Выбран вручную"), Sensors = new(44, 9, 2100, false, null, null, 0) };
                 settings.Width = 896;
@@ -47,6 +47,7 @@ public partial class App
                 menu.Prepare(false);
                 Capture(menu, "idle");
                 Capture(settings, "settings");
+                Graphics = GpuReadings.Preview(true);
                 State = State with
                 {
                     Decision = new(PowerMode.Light, PowerMode.Game, "из-за Cyberpunk2077.exe"),
@@ -55,6 +56,9 @@ public partial class App
                 };
                 menu.Refresh();
                 Capture(menu, "game");
+                State = State with { Sensors = State.Sensors with { VramTemperatureC = null } };
+                menu.Refresh();
+                Capture(menu, "memory");
                 Capture(new ToastWindow(State, 0), "toast");
                 settings.Navigate(5);
                 Capture(settings, "profiles");

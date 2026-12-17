@@ -36,8 +36,17 @@ public partial class App : Application
     private bool _first = true;
     public bool Online { get; private set; }
     public bool Exiting { get; private set; }
-    public string? Message => _error ?? (State.Warning is { } warning ? Locale.ServiceText(warning) : null) ?? _prefError ?? _conflict ??
+    public string? Message => _error ?? StatusMessage() ?? _prefError ?? _conflict ??
         (Online && _registered == null && !_capturing ? S.HotkeyTaken : null);
+
+    private string? StatusMessage()
+    {
+        var warning = State.Warning;
+        if (Graphics.ActiveProcess is { } process && (warning == null || warning == Locale.Neutral(nameof(S.GpuWaiting))
+            || warning == Locale.Neutral(nameof(S.IdleGpuFailed))))
+            return Locale.Format(S.GpuProcess, process);
+        return warning == null ? null : Locale.ServiceText(warning);
+    }
     public Status State { get; private set; } =
         new(Configuration.Fresh(), new(PowerMode.Idle, PowerMode.Idle, ""), false, [], null, true);
 
@@ -139,8 +148,8 @@ public partial class App : Application
             if (!Enum.IsDefined(state.Decision.EffectiveMode)) throw new JsonException();
             var sensors = state.Sensors;
             if (!_preview && sensors != null && VisibleReadings)
-                (sensors, Graphics) = await Task.Run(() => _gpu.Sample(sensors));
-            else Graphics = _preview && sensors != null ? new(12, 1536L << 20, 512L << 20, true) : new();
+                (sensors, Graphics) = await Task.Run(() => _gpu.Sample(sensors, state.Decision.EffectiveMode));
+            else Graphics = _preview && sensors != null ? GpuReadings.Preview(sensors.NvidiaActive == true) : new();
             if (Exiting) return false;
             State = state with { Sensors = sensors };
             _error = null;

@@ -16,6 +16,9 @@ public class GraphicsTests : IDisposable
         public List<bool> Notifications { get; } = [];
         public bool Radeon = true;
         public bool IgnoreWrites;
+        public EjectResult Result = EjectResult.WaitingForSleep;
+        public int Ejections;
+        public EjectResult TryEjectSleepingRtx() { Ejections++; return Result; }
         public GraphicsMode? Mode = GraphicsMode.Integrated;
         public (bool Radeon, bool Rtx) Adapters() => (Radeon, Ready);
         public GraphicsMode? ReadMode() => Mode;
@@ -25,6 +28,27 @@ public class GraphicsTests : IDisposable
             if (!IgnoreWrites) Mode = mode;
         }
         public void NotifyPresence(bool present) => Notifications.Add(present);
+    }
+
+    [Theory]
+    [InlineData(PowerMode.Idle)]
+    [InlineData(PowerMode.Light)]
+    [InlineData(PowerMode.Medium)]
+    public void Sleeping_card_is_ejected_only_after_firmware_confirmation(PowerMode mode)
+    {
+        var hw = new Hardware { Mode = GraphicsMode.Hybrid, Ready = true, Result = EjectResult.Requested };
+        var gpu = new GamingGraphics(hw, _backup);
+        gpu.Update(mode, 0, false, 0);
+        gpu.Update(mode, 0, false, 4000);
+        Assert.Equal(0, hw.Ejections);
+        gpu.Update(mode, 0, false, 5000);
+        Assert.Equal(1, hw.Ejections);
+        Assert.Empty(hw.Notifications);
+        hw.Ready = false;
+        Assert.Null(gpu.Update(mode, 0, false, 6000));
+        Assert.Equal([false], hw.Notifications);
+        gpu.Update(PowerMode.Game, 0, false, 7000);
+        Assert.Equal(GraphicsMode.Hybrid, hw.Mode);
     }
 
     [Theory]
@@ -50,6 +74,39 @@ public class GraphicsTests : IDisposable
         hw.Mode = GraphicsMode.Auto;
         gpu.Update(mode, 1, false, 23000);
         Assert.Equal(2, hw.Requests);
+    }
+
+    [Fact]
+    public void Game_exit_picks_up_sleep_without_waiting_for_eject_cooldown()
+    {
+        var hw = new Hardware { Mode = GraphicsMode.Hybrid, Ready = true };
+        var gpu = new GamingGraphics(hw, _backup);
+        gpu.Update(PowerMode.Game, 0, false, 0);
+        gpu.Update(PowerMode.Idle, 0, false, 1000);
+        gpu.Update(PowerMode.Idle, 0, false, 6000);
+        Assert.Equal(1, hw.Ejections);
+        Assert.Equal(Locale.Neutral(nameof(Strings.GpuWaiting)), gpu.Update(PowerMode.Idle, 0, false, 16000));
+        hw.Result = EjectResult.Requested;
+        gpu.Update(PowerMode.Idle, 0, false, 18000);
+        Assert.Equal(3, hw.Ejections);
+        hw.Ready = false;
+        Assert.Null(gpu.Update(PowerMode.Idle, 0, false, 19000));
+        Assert.False(hw.Notifications.Last());
+    }
+
+    [Fact]
+    public void Windows_veto_keeps_the_long_cooldown_and_switching_to_game_cancels_retry()
+    {
+        var hw = new Hardware { Ready = true, Result = EjectResult.Rejected };
+        var gpu = new GamingGraphics(hw, _backup);
+        gpu.Update(PowerMode.Idle, 0, false, 0);
+        gpu.Update(PowerMode.Idle, 0, false, 5000);
+        Assert.Equal(Locale.Neutral(nameof(Strings.GpuEjectRejected)), gpu.Update(PowerMode.Idle, 0, false, 15000));
+        gpu.Update(PowerMode.Idle, 0, false, 25000);
+        gpu.Update(PowerMode.Game, 0, false, 27000);
+        gpu.Update(PowerMode.Game, 0, false, 36000);
+        Assert.Equal(1, hw.Ejections);
+        Assert.Equal(GraphicsMode.Hybrid, hw.Mode);
     }
 
     [Fact]
@@ -154,6 +211,33 @@ public class GraphicsTests : IDisposable
     }
 
     [Fact]
+    public void Vram_usage_does_not_require_an_NVIDIA_temperature_reading()
+    {
+        var graphics = new GpuReadings(Dedicated: 512L << 20, NvidiaPresent: true,
+            NvidiaDedicated: 3L << 30, MemoryCapacity: 8L << 30);
+        Assert.Equal(3L << 30, graphics.MemoryUsed);
+        Assert.Equal(0.375, graphics.MemoryFraction);
+        Assert.Contains("RTX", graphics.MemoryLabel(new()));
+        Assert.Contains("72°", graphics.MemoryLabel(new(VramTemperatureC: 72)));
+        Assert.Contains("RTX 4060", graphics.MemoryHint);
+        Assert.Equal("—", (graphics with { NvidiaDedicated = null }).MemoryText);
+        Assert.Equal(0, (graphics with { NvidiaDedicated = 0 }).MemoryFraction);
+    }
+
+    [Fact]
+    public void Detached_RTX_shows_Radeon_dedicated_usage_without_shared_memory()
+    {
+        var graphics = new GpuReadings(Dedicated: 512L << 20, Shared: 2L << 30, NvidiaPresent: false,
+            MemoryCapacity: 4L << 30);
+        Assert.Equal(512L << 20, graphics.MemoryUsed);
+        Assert.Equal(0.125, graphics.MemoryFraction);
+        Assert.Contains("780M", graphics.MemoryLabel(new()));
+        Assert.Contains("512", graphics.MemoryText);
+        Assert.Null((graphics with { MemoryCapacity = 0 }).MemoryFraction);
+        Assert.Null(new GpuReadings().MemoryHint);
+    }
+
+    [Fact]
     public void Load_combines_processes_on_the_busiest_engine_and_separates_adapters()
     {
         var samples = new GpuSensors();
@@ -168,8 +252,27 @@ public class GraphicsTests : IDisposable
         var result = samples.Measure(Snapshot(2), "amd", "nv", 6000);
         Assert.Equal(40, result.Load);
         Assert.Equal(9000000L, result.NvidiaWork);
+        Assert.Equal(2, result.ActivePid);
         Assert.Null(samples.Measure(Snapshot(3), "amd", null, 7000).NvidiaWork);
         Assert.Null(samples.Measure(Snapshot(4), "amd", "nv", 8000).NvidiaWork);
         Assert.Null(samples.Measure(Snapshot(5), "amd", "nv", 20000).Load);
+    }
+
+    [Fact]
+    public void Only_measured_RTX_work_counts_and_process_totals_span_engines()
+    {
+        var samples = new GpuSensors();
+        static Dictionary<string, long> Snapshot(long n) => new()
+        {
+            ["pid_20_nv_eng_1"] = 10 * n,
+            ["pid_20_nv_eng_2"] = 15 * n,
+            ["pid_30_nv_eng_1"] = 22 * n,
+            ["pid_40_nv_eng_1"] = 9000000,
+            ["pid_50_amd_eng_1"] = 1000 * n
+        };
+        Assert.Null(samples.Measure(Snapshot(1), "amd", "nv", 5000).ActivePid);
+        Assert.Equal(20, samples.Measure(Snapshot(2), "amd", "nv", 6000).ActivePid);
+        Assert.Null(samples.Measure(Snapshot(2), "amd", "nv", 7000).ActivePid);
+        Assert.Null(samples.Measure(Snapshot(3), "amd", "nv", 15000).ActivePid);
     }
 }

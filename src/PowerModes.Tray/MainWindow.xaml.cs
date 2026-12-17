@@ -131,7 +131,7 @@ public partial class MainWindow : Window
         var cap = state.Config.Modes[mode.Id].TemperatureLimitC;
         _meters[0].Update(Locale.Format(S.Processor, cap), s.CpuTemperatureC, null, cap);
         _meters[1].Update("RTX 4060", s.GpuTemperatureC, _app.Graphics.NvidiaLabel(s));
-        _meters[2].Update(S.VideoMemory, s.VramTemperatureC, s.NvidiaActive == false ? S.Asleep : null);
+        _meters[2].UpdateMemory(_app.Graphics, s);
         Radeon.Text = _app.Graphics.RadeonText;
         CpuPower.Text = Ui.Watts(s.CpuWatts);
         CpuClock.Text = Ui.Frequency(s.CpuMhz);
@@ -180,6 +180,19 @@ public partial class MainWindow : Window
             var icon = Icons.Icon(path, 17);
             icon.HorizontalAlignment = HorizontalAlignment.Right;
             Child = new StackPanel { Children = { new Grid { Children = { _value, icon } }, _label, _bar } };
+        }
+
+        public void UpdateMemory(GpuReadings graphics, Telemetry sensors)
+        {
+            _value.Text = graphics.MemoryText;
+            _value.FontSize = 16;
+            _value.Foreground = Ui.Brush(graphics.MemoryUsed.HasValue ? "Ink" : "Muted");
+            _label.Text = graphics.MemoryLabel(sensors);
+            ToolTip = graphics.MemoryHint;
+            var fraction = graphics.MemoryFraction;
+            _bar.Visibility = fraction.HasValue ? Visibility.Visible : Visibility.Hidden;
+            _fill.Background = Ui.Brush("Accent");
+            _fill.Width = (fraction ?? 0) * 98;
         }
 
         public void Update(string name, int? temperature, string? status, int cap = 95)

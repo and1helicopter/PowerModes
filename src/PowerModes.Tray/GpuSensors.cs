@@ -4,13 +4,33 @@ using Microsoft.Win32;
 
 namespace PowerModes.Tray;
 
-internal sealed record GpuReadings(int? Load = null, long? Dedicated = null, long? Shared = null, bool? NvidiaPresent = null)
+internal sealed record GpuReadings(int? Load = null, long? Dedicated = null, long? Shared = null,
+    bool? NvidiaPresent = null, string? ActiveProcess = null, long? NvidiaDedicated = null, long? MemoryCapacity = null)
 {
+    public long? MemoryUsed => NvidiaPresent == true ? NvidiaDedicated : Dedicated;
+    public string MemoryText => Memory(MemoryUsed);
+    public double? MemoryFraction => MemoryUsed is >= 0 && MemoryCapacity is > 0
+        ? Math.Clamp((double)MemoryUsed.Value / MemoryCapacity.Value, 0, 1) : null;
+    public string MemoryLabel(Telemetry sensors) => NvidiaPresent switch
+    {
+        true when sensors.VramTemperatureC is { } t => $"VRAM RTX · {t}°",
+        true => S.RtxMemory,
+        false => S.RadeonMemory,
+        _ => S.VideoMemory
+    };
+
+    public string? MemoryHint => NvidiaPresent == null ? null :
+        Locale.Format(S.MemoryUsage, NvidiaPresent == true ? "RTX 4060" : "Radeon 780M",
+            MemoryText, Memory(MemoryCapacity));
+
+    internal static GpuReadings Preview(bool active) => new(12, 1536L << 20, 512L << 20, active,
+        NvidiaDedicated: active ? 5632L << 20 : null, MemoryCapacity: (active ? 8L : 4L) << 30);
+
     public string RadeonText => Locale.Format(S.RadeonStats, Load is { } load ? $"{load}%" : "—",
         Memory(Dedicated), Memory(Shared));
     private static string Memory(long? bytes) => bytes switch
     {
-        null => "—",
+        null or < 0 => "—",
         < (1L << 30) => Locale.Format(S.GpuMiB, bytes.Value / (double)(1L << 20)),
         _ => Locale.Format(S.GpuGiB, bytes.Value / (double)(1L << 30))
     };
@@ -28,7 +48,7 @@ internal sealed class GpuSensors
     private string? _nvidia;
 
     // Never initialize NVML on a sleeping card. A memory allocation alone does not prove activity.
-    public (Telemetry Sensors, GpuReadings Readings) Sample(Telemetry cpu)
+    public (Telemetry Sensors, GpuReadings Readings) Sample(Telemetry cpu, PowerMode mode)
     {
         GpuReadings readings = new();
         try
@@ -36,10 +56,11 @@ internal sealed class GpuSensors
             var memory = new PerformanceCounterCategory("GPU Adapter Memory").ReadCategory();
             var shared = memory["Shared Usage"];
             var dedicated = memory["Dedicated Usage"];
-            if (shared == null || dedicated == null) return (cpu, readings);
-            var (amd, nvidia) = FindAdapters(shared);
+            if (dedicated == null) return (cpu, readings);
+            var (amd, nvidia, capacity) = FindAdapters(dedicated);
             readings = new(null, amd == null ? null : dedicated[amd]?.RawValue,
-                amd == null ? null : shared[amd]?.RawValue, nvidia != null);
+                amd == null ? null : shared?[amd]?.RawValue, nvidia != null,
+                NvidiaDedicated: nvidia == null ? null : dedicated[nvidia]?.RawValue, MemoryCapacity: capacity);
             var engines = new PerformanceCounterCategory("GPU Engine").ReadCategory()["Running Time"];
             if (engines == null) return (cpu, readings);
             var now = Environment.TickCount64;
@@ -50,9 +71,15 @@ internal sealed class GpuSensors
                     (nvidia != null && key.Contains(nvidia, StringComparison.OrdinalIgnoreCase)))
                     current[key] = engines[key].RawValue;
             }
-            var (load, work) = Measure(current, amd, nvidia, now);
+            var (load, work, pid) = Measure(current, amd, nvidia, now);
             readings = readings with { Load = load };
             if (nvidia == null || work == null) return (cpu, readings);
+            if (mode is PowerMode.Idle or PowerMode.Light or PowerMode.Medium)
+            {
+                _busySamples = 0;
+                if (work == 0) return (cpu, readings);
+                return (cpu with { NvidiaActive = true }, readings with { ActiveProcess = ProcessName(pid) });
+            }
             _busySamples = work >= 100_000 ? _busySamples + 1 : 0;
             if (_busySamples == 0) return (cpu.WithGpu(false, Read), readings);
             if (_busySamples < 2 || !File.Exists(Path.Combine(AppContext.BaseDirectory, "nvidia-approved.flag")))
@@ -68,20 +95,41 @@ internal sealed class GpuSensors
         }
     }
 
-    internal (int? Load, long? NvidiaWork) Measure(Dictionary<string, long> current, string? amd, string? nvidia, long now)
+    private static string? ProcessName(int? pid)
+    {
+        if (pid == null) return null;
+        try
+        {
+            using var process = Process.GetProcessById(pid.Value);
+            return $"{process.ProcessName} (PID {pid})";
+        }
+        catch (Exception e) when (e is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            return $"PID {pid}";
+        }
+    }
+
+    internal (int? Load, long? NvidiaWork, int? ActivePid) Measure(Dictionary<string, long> current, string? amd, string? nvidia, long now)
     {
         var elapsed = now - _when;
         var valid = elapsed is > 0 and <= 2500;
         var sameNvidia = valid && nvidia != null && nvidia == _nvidia;
         if (!sameNvidia) _busySamples = 0;
         long work = 0;
+        Dictionary<int, long> processes = [];
         // Processes share engines. Sum each engine's work, then report the busiest engine.
         Dictionary<string, long> totals = new(StringComparer.OrdinalIgnoreCase);
         foreach (var (key, ticks) in current)
         {
             if (!valid || !_last.TryGetValue(key, out var previous)) continue;
             var delta = Math.Max(0, ticks - previous);
-            if (sameNvidia && key.Contains(nvidia!, StringComparison.OrdinalIgnoreCase)) work += delta;
+            if (sameNvidia && delta > 0 && key.Contains(nvidia!, StringComparison.OrdinalIgnoreCase))
+            {
+                work += delta;
+                var end = key.StartsWith("pid_", StringComparison.OrdinalIgnoreCase) ? key.IndexOf('_', 4) : -1;
+                if (end > 4 && int.TryParse(key.AsSpan(4, end - 4), out var pid))
+                    processes[pid] = processes.GetValueOrDefault(pid) + delta;
+            }
             if (amd == null || !key.Contains(amd, StringComparison.OrdinalIgnoreCase)) continue;
             var index = key.IndexOf("_eng_", StringComparison.OrdinalIgnoreCase);
             if (index < 0) continue;
@@ -92,24 +140,26 @@ internal sealed class GpuSensors
         _when = now;
         _nvidia = nvidia;
         int? load = totals.Count == 0 ? null : (int)Math.Clamp(Math.Round(totals.Values.Max() / (elapsed * 100.0)), 0, 100);
-        return (load, sameNvidia ? work : null);
+        return (load, sameNvidia ? work : null, processes.Count == 0 ? null : processes.MaxBy(p => p.Value).Key);
     }
 
-    private static (string? Amd, string? Nvidia) FindAdapters(InstanceDataCollection instances)
+    private static (string? Amd, string? Nvidia, long? Capacity) FindAdapters(InstanceDataCollection instances)
     {
         using var dx = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\DirectX");
         if (dx == null) return default;
         string? amd = null, nvidia = null;
+        long? amdCapacity = null, nvidiaCapacity = null;
         foreach (var id in dx.GetSubKeyNames())
         {
             using var subkey = dx.OpenSubKey(id);
             if (subkey?.GetValue("AdapterLuid") is not long luid || luid == 0) continue;
             var key = $"luid_0x{(uint)(luid >> 32):X8}_0x{(uint)luid:X8}_phys_0";
             if (!instances.Contains(key)) continue;
-            if (subkey.GetValue("VendorId") is 0x10de) nvidia = key;
-            if (subkey.GetValue("VendorId") is 0x1002) amd = key;
+            var capacity = subkey.GetValue("DedicatedVideoMemory") as long?;
+            if (subkey.GetValue("VendorId") is 0x10de) (nvidia, nvidiaCapacity) = (key, capacity);
+            if (subkey.GetValue("VendorId") is 0x1002) (amd, amdCapacity) = (key, capacity);
         }
-        return (amd, nvidia);
+        return (amd, nvidia, nvidia == null ? amdCapacity : nvidiaCapacity);
     }
 
     private static (int?, int?, int?) Read()
