@@ -10,10 +10,11 @@ namespace PowerModes.Service;
 public sealed record PreviewState(bool? OnBattery = null, string[]? RunningPaths = null, PowerMode[]? ActiveModes = null,
     string Boot = "preview-1", int Resume = 0, int Reset = 0, int? CpuTemperatureC = 44,
     int? CpuWatts = 9, int? CpuMhz = 2100, bool NvidiaActive = false,
-    int? GpuTemperatureC = 68, int? VramTemperatureC = 72, int? GpuWatts = 95)
+    int? GpuTemperatureC = 68, int? VramTemperatureC = 72, int? GpuWatts = 95,
+    int? Fan1Rpm = 2500, int? Fan2Rpm = 2500, int FnQ = 0, int? GpuMhz = 2100)
 {
-    public Telemetry Read() => new Telemetry(CpuTemperatureC, CpuWatts, CpuMhz)
-        .WithGpu(NvidiaActive, () => (GpuTemperatureC, VramTemperatureC, GpuWatts));
+    public Telemetry Read() => new Telemetry(CpuTemperatureC, CpuWatts, CpuMhz, Fan1Rpm: Fan1Rpm, Fan2Rpm: Fan2Rpm)
+        .WithGpu(NvidiaActive, () => (GpuTemperatureC, VramTemperatureC, GpuWatts, GpuMhz));
 }
 
 internal sealed class EnvironmentReader(string? previewFile) : IDisposable
@@ -52,7 +53,7 @@ internal sealed class EnvironmentReader(string? previewFile) : IDisposable
         if (_computer != null && Environment.TickCount64 - _lastRead > 3500) Dispose();
         var battery = _preview?.OnBattery ?? (!GetSystemPowerStatus(out var status) || status.ACLineStatus != 1);
         return new(battery, _preview?.RunningPaths ?? _paths, _preview?.Boot ?? _boot,
-            _preview?.Resume ?? resume, _preview?.Reset ?? 0, _preview?.ActiveModes);
+            _preview?.Resume ?? resume, _preview?.Reset ?? 0, _preview?.ActiveModes, _preview?.FnQ ?? 0);
     }
 
     private static string[] ReadProcesses(IEnumerable<AppRule> rules)

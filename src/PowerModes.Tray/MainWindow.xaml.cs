@@ -133,6 +133,7 @@ public partial class MainWindow : Window
         _meters[1].Update("RTX 4060", s.GpuTemperatureC, _app.Graphics.NvidiaLabel(s));
         _meters[2].UpdateMemory(_app.Graphics, s);
         Radeon.Text = _app.Graphics.RadeonText;
+        Fans.Text = Ui.FanSpeeds(s);
         CpuPower.Text = Ui.Watts(s.CpuWatts);
         CpuClock.Text = Ui.Frequency(s.CpuMhz);
         GpuPower.Text = Ui.Watts(s.GpuWatts);

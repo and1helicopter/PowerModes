@@ -148,12 +148,19 @@ public sealed class ControllerTests : IDisposable
         Assert.Equal(0, _reads);
         var visible = await Tick(new("status", Sensors: true));
         Assert.Equal(1, _reads);
+        var background = await Tick(new("status", CpuSensors: true));
+        Assert.Equal(2, _reads);
+        Assert.NotNull(background.Sensors);
         var asleep = visible.Sensors!.WithGpu(false, () => throw new InvalidOperationException());
+        Assert.Null(asleep.GpuMhz);
+        Assert.Null(visible.Sensors.WithGpu(null, () => throw new InvalidOperationException()).GpuMhz);
         Assert.Null(asleep.GpuTemperatureC);
         Assert.Equal(0, asleep.GpuWatts);
-        var busy = asleep.WithGpu(true, () => (64, null, 99));
+        var busy = asleep.WithGpu(true, () => (64, null, 99, 2100));
         Assert.Equal(64, busy.GpuTemperatureC);
         Assert.Equal(99, busy.GpuWatts);
+        Assert.Equal(2100, busy.GpuMhz);
+        Assert.Null(busy.WithGpu(false, () => throw new InvalidOperationException()).GpuMhz);
         Assert.Null(busy.VramTemperatureC);
     }
 

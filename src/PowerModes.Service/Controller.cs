@@ -1,10 +1,12 @@
+using System.ComponentModel;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using PowerModes.Core;
 
 namespace PowerModes.Service;
 
 public sealed record EnvironmentState(bool OnBattery, string[] Paths, string Boot, int Resume = 0,
-    int Reset = 0, PowerMode[]? ActiveModes = null);
+    int Reset = 0, PowerMode[]? ActiveModes = null, int FnQ = 0);
 
 public sealed record StoredState(Configuration Config, PowerMode Manual, PowerMode? Temporary, string Boot, bool Enabled);
 
@@ -16,6 +18,24 @@ public static class Storage
         File.WriteAllText(temp, JsonSerializer.Serialize(state, Protocol.Json));
         File.Move(temp, path, true);
     }
+
+    // Returns only when both the content and the rename are on disk, so the file survives a power loss.
+    internal static void SaveDurably<T>(string path, T state)
+    {
+        var temp = path + ".tmp";
+        using (var stream = File.Create(temp))
+        {
+            JsonSerializer.Serialize(stream, state, Protocol.Json);
+            stream.Flush(flushToDisk: true);
+        }
+        if (!MoveFileExW(temp, path, MoveReplaceExisting | MoveWriteThrough)) throw new Win32Exception();
+    }
+
+    private const uint MoveReplaceExisting = 0x1;
+    private const uint MoveWriteThrough = 0x8;
+
+    [DllImport("kernel32.dll", ExactSpelling = true, CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern bool MoveFileExW(string source, string target, uint flags);
 
     public static StoredState? Load(string path)
     {
@@ -35,6 +55,8 @@ public sealed class Controller
     private readonly string _path;
     private readonly bool _simulated;
     private readonly GamingGraphics? _graphics;
+    private readonly IFanHardware _fans;
+    private readonly Cooling _cooling;
     private StoredState? _saved;
     private string? _startupError;
     private string? _applyError;
@@ -45,11 +67,20 @@ public sealed class Controller
     public Configuration Config { get; private set; }
 
     public Controller(string path, IModeApplier applier, bool simulated)
+        : this(path, applier, simulated, simulated ? null : new LegionGraphics()) { }
+
+    private Controller(string path, IModeApplier applier, bool simulated, LegionGraphics? graphics)
+        : this(path, applier, simulated, graphics == null ? new SimulatedFans() : new LegionFans(graphics), graphics) { }
+
+    internal Controller(string path, IModeApplier applier, bool simulated, IFanHardware fans, IGraphicsHardware? graphics)
     {
         _path = path;
         _applier = applier;
         _simulated = simulated;
-        if (!simulated) _graphics = new(new LegionGraphics(), Path.Combine(Path.GetDirectoryName(path)!, "graphics-restore.json"));
+        var folder = Path.GetDirectoryName(path)!;
+        _fans = fans;
+        _cooling = new(fans, Path.Combine(folder, "lenovo-restore.json"));
+        if (graphics != null) _graphics = new(graphics, Path.Combine(folder, "graphics-restore.json"));
         try { _saved = Storage.Load(path); }
         catch (Exception error) when (error is ArgumentException or JsonException)
         {
@@ -65,13 +96,18 @@ public sealed class Controller
         }
     }
 
-    internal void ReleaseGraphics() => _graphics?.ReleaseIdle();
+    internal void ReleaseHardware()
+    {
+        _cooling.ReleaseOnStop();
+        _graphics?.ReleaseIdle();
+    }
 
     // Called serially by one worker for ticks and requests, including when the tray has exited.
     public async Task<Status> UpdateAsync(Request? request, EnvironmentState env, Func<Telemetry> readSensors,
         long now, CancellationToken cancellationToken = default)
     {
-        if (env.Boot != _boot)
+        var isNewBoot = env.Boot != _boot;
+        if (isNewBoot)
         {
             _session.OnBoot(Config.Behavior.ModeAfterBoot);
             _boot = env.Boot;
@@ -105,9 +141,10 @@ public sealed class Controller
             .Concat((env.ActiveModes ?? []).Where(Enum.IsDefined).Select((m, i) => KeyValuePair.Create($"#{i}", m)));
         _session.UpdateRuleProcesses(active, env.OnBattery, Config.Modes);
         var decision = _session.SetBattery(env.OnBattery, Config.Modes);
-        if (request?.Operation is "setMode" or "next")
+        var isSelection = request?.Operation is "setMode" or "next";
+        if (isSelection)
         {
-            var mode = request.Operation == "next" ? ModeEngine.Next(decision.EffectiveMode, env.OnBattery, Config.Modes) : RequireMode(request);
+            var mode = request!.Operation == "next" ? ModeEngine.Next(decision.EffectiveMode, env.OnBattery, Config.Modes) : RequireMode(request);
             if (!ModeEngine.CanSelect(mode, env.OnBattery, Config.Modes))
                 throw new ArgumentException("Этот режим недоступен при работе от батареи.");
             _session.SetManual(mode);
@@ -134,8 +171,11 @@ public sealed class Controller
         }
 
         var target = (decision.EffectiveMode, Config.Modes[decision.EffectiveMode], env.OnBattery, env.Resume, env.Reset);
+        if (_fans is SimulatedFans preview) preview.PressFnQ(env.FnQ);
+        // Runs before graphics. Its NVIDIA notifications must not disturb the wait for RTX sleep.
+        _cooling.Update(new(decision.EffectiveMode, target.Item2, env.OnBattery, env.Resume, _enabled, isSelection, isNewBoot), now);
         var graphicsWarning = _enabled ? _graphics?.Update(decision.EffectiveMode, env.Resume, env.OnBattery, now) : null;
-        if (_enabled && (_applied != target || now - _lastAttempt >= 10_000))
+        if (_enabled && (_applied != target || _cooling.ModeWritten || now - _lastAttempt >= 10_000))
         {
             _lastAttempt = now;
             _applied = target;
@@ -151,9 +191,15 @@ public sealed class Controller
                 _applyError = "Лимиты не подтверждены. " + ex.Message;
             }
         }
-        var sensors = request?.Sensors == true ? readSensors() : null;
+        // Fan readings go through Lenovo WMI, so background recording asks for the CPU alone.
+        var sensors = request switch
+        {
+            { Sensors: true } => _cooling.AddReadings(readSensors(), decision.EffectiveMode),
+            { CpuSensors: true } => readSensors(),
+            _ => null
+        };
         return new(Config, decision, env.OnBattery, running.Select(r => r.ExecutablePath ?? r.Name).ToArray(),
-            sensors, _simulated, _applyError ?? graphicsWarning ?? _startupError);
+            sensors, _simulated, _applyError ?? _cooling.Warning ?? graphicsWarning ?? _cooling.Notice ?? _startupError);
     }
 
     private static PowerMode RequireMode(Request request) => request.Mode is { } mode && Enum.IsDefined(mode)

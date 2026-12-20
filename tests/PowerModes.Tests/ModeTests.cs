@@ -1,4 +1,5 @@
-﻿using PowerModes.Core;
+﻿using System.Text.Json;
+using PowerModes.Core;
 
 namespace PowerModes.Tests;
 
@@ -54,6 +55,105 @@ public class ModeTests
     {
         var settings = ModeSettings.Defaults[PowerMode.Idle] with { AllowedOnBattery = false };
         Assert.Throws<ArgumentException>(() => settings.Validate(PowerMode.Idle));
+    }
+}
+
+public class CoolingSettingsTests
+{
+    private static ModeSettings With(PowerMode mode, FanMode fan = FanMode.Auto, int[]? curve = null, int limit = 0) =>
+        ModeSettings.Defaults[mode] with { Fan = fan, FanCurve = curve, GpuTemperatureLimitC = limit };
+
+    [Fact]
+    public void Defaults_leave_the_fans_and_the_rtx_limit_alone()
+    {
+        Assert.Equal(5, ModeSettings.Defaults.Count);
+        foreach (var (mode, settings) in ModeSettings.Defaults)
+        {
+            Assert.Equal(FanMode.Auto, settings.Fan);
+            Assert.Null(settings.FanCurve);
+            Assert.Equal(0, settings.GpuTemperatureLimitC);
+            settings.Validate(mode);
+        }
+    }
+
+    public static TheoryData<int[]> BadCurves =>
+    [
+        [1, 2, 3, 4, 5, 6, 7, 8, 9],
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10],
+        [0, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 11],
+        [1, 2, 5, 4, 5, 6, 7, 8, 9, 10],
+        [1, 1, 1, 1, 1, 3, 4, 6, 8, 10],
+        [1, 1, 1, 1, 2, 3, 4, 6, 8, 9]
+    ];
+
+    [Theory]
+    [MemberData(nameof(BadCurves))]
+    public void Bad_curves_are_rejected_even_when_not_in_use(int[] curve)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => With(PowerMode.Idle, FanMode.Custom, curve).Validate(PowerMode.Idle));
+        Assert.Throws<ArgumentOutOfRangeException>(() => With(PowerMode.Idle, FanMode.Auto, curve).Validate(PowerMode.Idle));
+    }
+
+    [Fact]
+    public void Custom_needs_a_curve_and_the_fan_setting_must_exist()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => With(PowerMode.Game, FanMode.Custom).Validate(PowerMode.Game));
+        Assert.Throws<ArgumentOutOfRangeException>(() => With(PowerMode.Game, (FanMode)3).Validate(PowerMode.Game));
+    }
+
+    [Theory]
+    [InlineData(PowerMode.Game, 74)]
+    [InlineData(PowerMode.Game, 88)]
+    [InlineData(PowerMode.Max, -1)]
+    [InlineData(PowerMode.Idle, 75)]
+    [InlineData(PowerMode.Light, 75)]
+    [InlineData(PowerMode.Medium, 75)]
+    public void Rtx_limit_outside_its_range_or_mode_is_rejected(PowerMode mode, int limit) =>
+        Assert.Throws<ArgumentOutOfRangeException>(() => With(mode, limit: limit).Validate(mode));
+
+    [Theory]
+    [InlineData(PowerMode.Game, 0)]
+    [InlineData(PowerMode.Game, 75)]
+    [InlineData(PowerMode.Max, 87)]
+    public void Boundary_limits_and_the_minimum_curve_are_accepted(PowerMode mode, int limit) =>
+        With(mode, FanMode.Custom, [.. FanCurve.Minimum], limit).Validate(mode);
+
+    [Fact]
+    public void Json_without_the_new_fields_keeps_the_other_values()
+    {
+        const string old = """
+            {"temperatureLimitC":70,"sustainedWatts":40,"peakWatts":50,"boostEnabled":true,"maximumFrequencyMhz":4000,"allowedOnBattery":false}
+            """;
+        Assert.Equal(new(70, 40, 50, true, 4000, false), JsonSerializer.Deserialize<ModeSettings>(old, Protocol.Json));
+        var settings = With(PowerMode.Game, FanMode.Custom, [1, 2, 3, 4, 5, 6, 8, 9, 10, 10], 75);
+        var json = JsonSerializer.Serialize(settings, Protocol.Json);
+        Assert.EndsWith("\"fan\":\"Custom\",\"fanCurve\":[1,2,3,4,5,6,8,9,10,10],\"gpuTemperatureLimitC\":75}", json);
+        Assert.True(settings.HasSameCooling(JsonSerializer.Deserialize<ModeSettings>(json, Protocol.Json)!));
+    }
+
+    [Fact]
+    public void Cooling_compares_curves_by_value()
+    {
+        var settings = With(PowerMode.Game, FanMode.Custom, [.. FanCurve.Default], 75);
+        Assert.True(settings.HasSameCooling(settings with { FanCurve = [.. FanCurve.Default], SustainedWatts = 30 }));
+        Assert.False(settings.HasSameCooling(settings with { FanCurve = [.. FanCurve.Minimum] }));
+        Assert.False(settings.HasSameCooling(settings with { FanCurve = null }));
+        Assert.False(settings.HasSameCooling(settings with { Fan = FanMode.Maximum }));
+        Assert.False(settings.HasSameCooling(settings with { GpuTemperatureLimitC = 80 }));
+    }
+
+    [Fact]
+    public void Moving_a_point_keeps_the_curve_rising_and_above_the_minimum()
+    {
+        Assert.Equal([1, 2, 9, 9, 9, 9, 9, 9, 9, 10], FanCurve.Move(FanCurve.Default, 2, 9));
+        Assert.Equal([1, 2, 3, 4, 4, 4, 4, 8, 9, 10], FanCurve.Move(FanCurve.Default, 6, 1));
+        Assert.Equal([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], FanCurve.Move(FanCurve.Default, 9, 4));
+        for (var point = 0; point < FanCurve.Points; point++)
+        {
+            for (var level = 0; level <= 11; level++)
+                FanCurve.Validate(FanMode.Custom, FanCurve.Move(FanCurve.Default, point, level));
+        }
     }
 }
 

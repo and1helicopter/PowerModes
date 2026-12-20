@@ -94,6 +94,8 @@ internal static class Ui
     public static string Watts(int? value) => value is null ? "—" : $"{value} {S.Watt}";
     public static string Frequency(int? value) => value is null ? "—" :
         (value.Value / 1000.0).ToString("F1", S.Culture) + " " + S.GHz;
+    public static string FanSpeeds(Telemetry sensors) =>
+        Locale.Format(S.FanSpeeds, (object?)sensors.Fan1Rpm ?? "—", (object?)sensors.Fan2Rpm ?? "—");
     public static string KeyName(Hotkey hotkey)
     {
         List<string> keys = [];
