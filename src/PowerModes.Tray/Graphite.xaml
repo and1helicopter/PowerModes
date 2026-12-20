@@ -12,7 +12,11 @@
   <SolidColorBrush x:Key="AccentInk" Color="#211b12"/>
   <SolidColorBrush x:Key="Tint" Color="#38322a"/>
   <SolidColorBrush x:Key="Danger" Color="#ff9488"/>
+  <SolidColorBrush x:Key="DangerTint" Color="#492928"/>
   <SolidColorBrush x:Key="Good" Color="#76d598"/>
+  <!-- Chart lines, checked together on Panel for color blindness and contrast -->
+  <SolidColorBrush x:Key="CpuSeries" Color="#3987e5"/>
+  <SolidColorBrush x:Key="RtxSeries" Color="#d55181"/>
   <FontFamily x:Key="Numbers">Consolas</FontFamily>
 
   <Style TargetType="Window" x:Key="Frame">
@@ -95,6 +99,41 @@
     <Setter Property="BorderBrush" Value="Transparent"/>
     <Setter Property="Foreground" Value="{StaticResource Muted}"/>
     <Setter Property="Padding" Value="6"/>
+  </Style>
+  <Style TargetType="RadioButton" x:Key="Segment">
+    <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="BorderBrush" Value="Transparent"/>
+    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="Height" Value="23"/>
+    <Setter Property="Padding" Value="10,0"/>
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="IsTabStop" Value="False"/>
+    <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="RadioButton">
+          <Border x:Name="B" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="6">
+            <Grid>
+              <Border x:Name="Hover" CornerRadius="5"/>
+              <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Grid>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Hover" Property="Background" Value="#14ffffff"/></Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="{StaticResource Ink}"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+    <Style.Triggers>
+      <Trigger Property="IsChecked" Value="True">
+        <Setter Property="Background" Value="{StaticResource Accent}"/>
+        <Setter Property="Foreground" Value="{StaticResource AccentInk}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="IsTabStop" Value="True"/>
+      </Trigger>
+    </Style.Triggers>
   </Style>
   <Style TargetType="TextBox">
     <Setter Property="Background" Value="{StaticResource Base}"/>
@@ -188,6 +227,58 @@
           </Grid>
           <ControlTemplate.Triggers>
             <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".5"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <Style x:Key="SliderTrack" TargetType="RepeatButton">
+    <Setter Property="Focusable" Value="False"/>
+    <Setter Property="IsTabStop" Value="False"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="RepeatButton">
+          <Border Background="Transparent">
+            <Border Width="4" CornerRadius="2" Background="{TemplateBinding Background}"/>
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <Style TargetType="Slider">
+    <!-- Vertical only. Foreground colors the filled part and the thumb. -->
+    <Setter Property="Width" Value="34"/>
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+    <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Slider">
+          <Border Background="Transparent">
+            <Track x:Name="PART_Track">
+              <Track.DecreaseRepeatButton>
+                <RepeatButton Style="{StaticResource SliderTrack}" Command="Slider.DecreaseLarge" Background="{TemplateBinding Foreground}"/>
+              </Track.DecreaseRepeatButton>
+              <Track.Thumb>
+                <Thumb x:Name="Knob" Height="14" Width="22" Focusable="False">
+                  <Thumb.Template>
+                    <ControlTemplate TargetType="Thumb">
+                      <Border CornerRadius="5" BorderThickness="2" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"/>
+                    </ControlTemplate>
+                  </Thumb.Template>
+                  <Thumb.Background><Binding Path="Foreground" RelativeSource="{RelativeSource TemplatedParent}"/></Thumb.Background>
+                  <Thumb.BorderBrush><Binding Path="Foreground" RelativeSource="{RelativeSource TemplatedParent}"/></Thumb.BorderBrush>
+                </Thumb>
+              </Track.Thumb>
+              <Track.IncreaseRepeatButton>
+                <RepeatButton Style="{StaticResource SliderTrack}" Command="Slider.IncreaseLarge" Background="{StaticResource Edge}"/>
+              </Track.IncreaseRepeatButton>
+            </Track>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Knob" Property="BorderBrush" Value="{StaticResource Ink}"/></Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Knob" Property="BorderBrush" Value="White"/></Trigger>
+            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".45"/></Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>

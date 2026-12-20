@@ -5,7 +5,8 @@ namespace PowerModes.Tray;
 public sealed partial class SettingsWindow
 {
     // Preserve even partially typed numbers while the translated controls are rebuilt.
-    private sealed record ModeDraft(string Temperature, string Watts, string Peak, bool Boost, string Frequency, bool Battery);
+    private sealed record ModeDraft(string Temperature, string Watts, string Peak, bool Boost, string Frequency, bool Battery,
+        string GpuLimit, FanMode Fan, int[]? Curve);
     private Func<ModeDraft>? _readMode;
     private Func<BehaviorSettings>? _readBehavior;
 
@@ -70,6 +71,36 @@ public sealed partial class SettingsWindow
         var peak = Number(S.Peak, S.PeakHint, draft?.Peak ?? value.PeakWatts.ToString(), defaults.PeakWatts, S.Watt);
         var boost = Switch(S.Boost, S.BoostHint, draft?.Boost ?? value.BoostEnabled, defaults.BoostEnabled);
         var freq = Number(S.Frequency, S.FrequencyHint, draft?.Frequency ?? value.MaximumFrequencyMhz.ToString(), defaults.MaximumFrequencyMhz, S.MHz);
+        var gpuLimit = mode.Id.UsesRtx()
+            ? Number(S.GpuLimit, S.GpuLimitHint, draft?.GpuLimit ?? value.GpuTemperatureLimitC.ToString(), defaults.GpuTemperatureLimitC, "°C")
+            : null;
+        var fan = new ComboBox
+        {
+            Width = 148,
+            ItemsSource = new[] { S.FanAuto, S.FanCustom, S.FanMaximum },
+            SelectedIndex = (int)(draft?.Fan ?? value.Fan)
+        };
+        Ui.Label(fan, S.Fans);
+        Field(S.Fans, S.FansHint, Ui.Row(fan, Default(S.FanAuto)));
+        var storedCurve = draft?.Curve ?? value.FanCurve;
+        var curve = new FanCurveEditor(storedCurve ?? [.. FanCurve.Default]);
+        var curveSection = AddCurveSection(curve);
+        void ShowFan()
+        {
+            fan.Foreground = Ui.Brush(fan.SelectedIndex == (int)defaults.Fan ? "Ink" : "Accent");
+            curveSection.Visibility = fan.SelectedIndex == (int)FanMode.Custom ? Visibility.Visible : Visibility.Collapsed;
+        }
+        ShowFan();
+        fan.SelectionChanged += (_, _) =>
+        {
+            ShowFan();
+            Changed();
+        };
+        curve.Changed += Changed;
+        // An untouched curve of a mode that never used one stays absent.
+        int[]? SelectedCurve() => storedCurve != null || fan.SelectedIndex == (int)FanMode.Custom
+            || !FanCurve.Same(curve.Levels, [.. FanCurve.Default]) ? curve.Levels : null;
+
         var battery = Switch(S.AllowBattery, mode.Id switch
         {
             PowerMode.Idle => S.AlwaysAvailable,
@@ -77,7 +108,8 @@ public sealed partial class SettingsWindow
             _ => S.BatteryHint
         }, draft?.Battery ?? value.AllowedOnBattery, defaults.AllowedOnBattery, mode.Id is not (PowerMode.Idle or PowerMode.Max));
 
-        _readMode = () => new(temp.Text, watts.Text, peak.Text, boost.IsChecked == true, freq.Text, battery.IsChecked == true);
+        _readMode = () => new(temp.Text, watts.Text, peak.Text, boost.IsChecked == true, freq.Text, battery.IsChecked == true,
+            gpuLimit?.Text ?? "0", (FanMode)fan.SelectedIndex, SelectedCurve());
         Footer(S.ResetMode, Icons.Reset, async (_, _) => await Save(new("resetMode", mode.Id), S.ResetDone));
         Footer(S.Save, Icons.Save, async (_, _) =>
         {
@@ -85,8 +117,22 @@ public sealed partial class SettingsWindow
             if (!int.TryParse(watts.Text, out var w) || w is < 5 or > 65) { Invalid(watts, S.BadPower); return; }
             if (!int.TryParse(peak.Text, out var p) || p < w || p > 65) { Invalid(peak, Locale.Format(S.BadPeak, w)); return; }
             if (!int.TryParse(freq.Text, out var f) || (f != 0 && f is < 800 or > 5400)) { Invalid(freq, S.BadFrequency); return; }
-            await Save(new("saveModeSettings", mode.Id, new(t, w, p, boost.IsChecked == true, f, battery.IsChecked == true)));
+            var limit = 0;
+            if (gpuLimit != null && (!int.TryParse(gpuLimit.Text, out limit) || (limit != 0 && limit is < 75 or > 87)))
+            {
+                Invalid(gpuLimit, S.BadGpuLimit);
+                return;
+            }
+            await Save(new("saveModeSettings", mode.Id, new(t, w, p, boost.IsChecked == true, f, battery.IsChecked == true,
+                (FanMode)fan.SelectedIndex, SelectedCurve(), limit)));
         }, true);
+    }
+
+    private Border AddCurveSection(FanCurveEditor editor)
+    {
+        var title = Ui.Text(S.FanCurve);
+        title.Margin = new(0, 9, 0, 0);
+        return AddSection(new StackPanel { Children = { title, Ui.Text(S.FanCurveHint, 12, "Muted"), editor } });
     }
 
     private void Invalid(TextBox field, string message)

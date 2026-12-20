@@ -6,8 +6,12 @@ using PowerModes.Tray;
 
 namespace PowerModes.Tests;
 
+// Classes that switch the language must not run at the same time.
+[Collection(SharedLanguage)]
 public sealed class LocalizationTests : IDisposable
 {
+    public const string SharedLanguage = "Language";
+
     public void Dispose() => Locale.Apply("ru");
 
     [Fact]
@@ -53,6 +57,16 @@ public sealed class LocalizationTests : IDisposable
     [InlineData("из-за Моя игра.exe", "Set by Моя игра.exe")]
     [InlineData("Лимиты не подтверждены. UXTU не отвечает.", "Limits could not be confirmed. UXTU is not responding.")]
     [InlineData("Лимиты не подтверждены. UXTU вернул код 7.", "Limits could not be confirmed. UXTU returned code 7.")]
+    [InlineData("Управление вентиляторами не поддерживается на этой модели или версии BIOS.",
+        "Fan control is not supported on this model or BIOS version.")]
+    [InlineData("Не удалось применить настройки вентиляторов. Управление возвращено Lenovo.",
+        "Could not apply the fan settings. Control was returned to Lenovo.")]
+    [InlineData("Lenovo не включила пользовательский режим. Проверьте, что подключён штатный адаптер питания.",
+        "Lenovo did not enable Custom mode. Check that the original power adapter is connected.")]
+    [InlineData("Не удалось вернуть прежний режим Lenovo. Переключите режим клавишами Fn+Q.",
+        "Could not restore the previous Lenovo mode. Switch modes with Fn+Q.")]
+    [InlineData("Действует режим Lenovo, выбранный по Fn+Q. Чтобы вернуть свои вентиляторы, выберите режим PowerModes ещё раз.",
+        "The Lenovo mode chosen with Fn+Q is active. Select a PowerModes mode again to return to your fan settings.")]
     public void ServiceMessagesKeepNamesAndCodes(string message, string expected)
     {
         Locale.Apply("ru");

@@ -18,6 +18,7 @@ public partial class App : Application
     private readonly DispatcherTimer _poll = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly SemaphoreSlim _serial = new(1);
     private readonly GpuSensors _gpu = new();
+    internal UsageRecorder? Usage { get; private set; }
     internal GpuReadings Graphics { get; private set; } = new();
     private UserPreferences _prefs = null!;
     private HwndSource? _messages;
@@ -60,6 +61,11 @@ public partial class App : Application
             RenderChecks(output);
             return;
         }
+        if (e.Args is ["--usage-sample", var folder])
+        {
+            Shutdown(SampleUsage.Write(folder, DateTimeOffset.UtcNow.ToUnixTimeSeconds()) ? 0 : 1);
+            return;
+        }
 #endif
         _preview = !e.Args.Contains("--installed") || !UserPreferences.InstalledHere;
         _languageFile = Locale.FilePath(_preview);
@@ -74,6 +80,7 @@ public partial class App : Application
         }
         _wake = new(false, EventResetMode.AutoReset, @"Local\PowerModes.Tray." + (_preview ? "Preview" : "Legion"), out var first);
         if (!first) { _wake.Set(); Shutdown(); return; }
+        Usage = new(UsageFiles.FolderPath(_preview));
         _flyout = new MainWindow();
         MainWindow = _flyout;
         _listen = ThreadPool.RegisterWaitForSingleObject(_wake, (_, _) => Dispatcher.BeginInvoke(OpenSettings), null, Timeout.Infinite, false);
@@ -130,13 +137,36 @@ public partial class App : Application
 
     private bool VisibleReadings => _flyout.IsFlyout || _settings is { IsVisible: true, WindowState: not WindowState.Minimized };
 
+    // Without the approval NVML is never called, so there is no RTX power or frequency to record.
+    internal bool IsNvidiaUnapproved => !_preview && !GpuSensors.IsApproved;
+
+    private Request WithSensors(Request request)
+    {
+        var isVisible = VisibleReadings;
+        return request with { Sensors = isVisible, CpuSensors = !isVisible && State.Decision.EffectiveMode.UsesRtx() };
+    }
+
+    // Returns no sensors when neither a window nor the recorder needs them.
+    private async Task<(Telemetry? Sensors, GpuReadings Graphics)> ReadSensors(Status state)
+    {
+        var mode = state.Decision.EffectiveMode;
+        // Gaming and Maximum are recorded in the background, other modes only while somebody looks.
+        var isNeeded = VisibleReadings || mode.UsesRtx();
+        if (!isNeeded || state.Sensors is not { } sensors) return (null, new());
+        if (_preview) return (sensors, GpuReadings.Preview(sensors.NvidiaActive == true));
+        return await Task.Run(() => _gpu.Sample(sensors, mode));
+    }
+
     public async Task<bool> Send(Request request)
     {
         await _serial.WaitAsync();
+        var now = DateTimeOffset.UtcNow;
+        UsageSample? recorded = null;
         try
         {
             if (Exiting) return false;
-            var reply = await Exchange(request with { Sensors = VisibleReadings });
+            var reply = await Exchange(WithSensors(request));
+            now = DateTimeOffset.UtcNow;
             if (reply.State == null || reply.State.Simulated != _preview)
             {
                 _error = reply.Error is { } error ? Locale.ServiceText(error) : S.InvalidReply;
@@ -146,12 +176,13 @@ public partial class App : Application
             var state = reply.State;
             state.Config.Validate();
             if (!Enum.IsDefined(state.Decision.EffectiveMode)) throw new JsonException();
-            var sensors = state.Sensors;
-            if (!_preview && sensors != null && VisibleReadings)
-                (sensors, Graphics) = await Task.Run(() => _gpu.Sample(sensors, state.Decision.EffectiveMode));
-            else Graphics = _preview && sensors != null ? GpuReadings.Preview(sensors.NvidiaActive == true) : new();
+            var (sensors, graphics) = await ReadSensors(state);
             if (Exiting) return false;
-            State = state with { Sensors = sensors };
+            if (sensors != null) recorded = UsageSample.From(sensors, state.Decision.EffectiveMode);
+            // Background readings are only for the recorder. Hidden windows have nothing to refresh.
+            var isShown = VisibleReadings;
+            Graphics = isShown ? graphics : new();
+            State = state with { Sensors = isShown ? sensors : null };
             _error = null;
             var initial = _first;
             _first = false;
@@ -193,6 +224,7 @@ public partial class App : Application
         }
         finally
         {
+            Usage?.Record(now.ToUnixTimeSeconds(), recorded);
             _serial.Release();
             if (!Exiting)
             {
@@ -296,6 +328,7 @@ public partial class App : Application
     {
         Exiting = true;
         _poll.Stop();
+        Usage?.Save();
         _listen?.Unregister(null);
         _wake?.Dispose();
         if (_messages != null)

@@ -40,7 +40,13 @@ public sealed partial class SettingsWindow : Window
                 AskToDiscard(null);
             }
         };
-        Closed += (_, _) => _app.SetCapture(false);
+        Closed += (_, _) =>
+        {
+            StopUsage();
+            _app.SetCapture(false);
+        };
+        StateChanged += (_, _) => FollowWindowState();
+        _usageTimer.Tick += (_, _) => _ = LoadUsage();
         SizeChanged += (_, _) => Supply.Visibility = ActualHeight < 546 ? Visibility.Collapsed : Visibility.Visible;
     }
 
@@ -95,6 +101,7 @@ public sealed partial class SettingsWindow : Window
         Nav(S.Apps, Icons.Icon(Icons.Grid));
         Nav(S.Hotkeys, Icons.Icon(Icons.Keyboard));
         Nav(S.Behavior, Icons.Icon(Icons.Sliders));
+        Nav(S.Statistics, Icons.Icon(Icons.LineChart));
     }
 
     private void Group(string title)
@@ -143,6 +150,7 @@ public sealed partial class SettingsWindow : Window
     internal void Navigate(int index, bool keepChanges = false)
     {
         EndCapture();
+        StopUsage();
         var restore = keepChanges && _dirty && _index == index;
         var discard = restore && Actions.Children.OfType<Button>().Any(b => b.Tag is "discard");
         var pending = _pending;
@@ -170,7 +178,8 @@ public sealed partial class SettingsWindow : Window
         if (index < 5) ModePage(ModeView.All[index], modeDraft);
         else if (index == 5) AppsPage();
         else if (index == 6) HotkeysPage(restore);
-        else BehaviorPage(behaviorDraft);
+        else if (index == 7) BehaviorPage(behaviorDraft);
+        else StatisticsPage();
         if (restore) Changed();
         if (discard) AskToDiscard(pending);
         Refresh();
@@ -182,7 +191,8 @@ public sealed partial class SettingsWindow : Window
         if (_online != _app.Online)
         {
             _online = _app.Online;
-            if (!_dirty && !_busy && _online && _index >= 0)
+            // Statistics do not depend on the service, so a rebuild would only lose the focus and the cursor.
+            if (!_dirty && !_busy && _online && _index is >= 0 and not StatisticsIndex)
             {
                 Navigate(_index);
                 return;
@@ -197,8 +207,9 @@ public sealed partial class SettingsWindow : Window
         Badge.ToolTip = _app.Online ? S.SimulationInfo : S.ServiceOffline;
         BadgeText.Text = _app.Online ? S.Simulation : S.Offline;
         _numbers[0].Text = $"{Ui.Degrees(s.CpuTemperatureC)} / {state.Config.Modes[mode.Id].TemperatureLimitC}°";
-        _numbers[1].Text = _app.Graphics.NvidiaLabel(s) ?? Ui.Degrees(s.GpuTemperatureC);
+        _numbers[1].Text = _app.Graphics.NvidiaLabel(s) ?? RtxTemperature(state, s);
         Radeon.Text = _app.Graphics.RadeonText;
+        Fans.Text = Ui.FanSpeeds(s);
         _memoryCaption.Text = _app.Graphics.MemoryLabel(s);
         _numbers[2].Text = _app.Graphics.MemoryText;
         _numbers[2].ToolTip = _app.Graphics.MemoryHint;
@@ -212,11 +223,15 @@ public sealed partial class SettingsWindow : Window
         PowerIcon.Source = state.OnBattery ? _battery : _plug;
         SourceName.Text = state.OnBattery ? S.BatteryPower : S.AcPower;
         AlertText.Text = _app.Message;
+        var isInformation = _app.Message == S.FanYielded;
+        Alert.Background = Ui.Brush(isInformation ? "Tint" : "DangerTint");
+        AlertText.Foreground = Ui.Brush(isInformation ? "Accent" : "Danger");
         Alert.Visibility = string.IsNullOrEmpty(AlertText.Text) ? Visibility.Collapsed : Visibility.Visible;
         if (_useMode != null)
         {
             var can = ModeEngine.CanSelect((PowerMode)_index, state.OnBattery, state.Config.Modes);
-            var active = (int)mode.Id == _index;
+            // After Fn+Q the active mode can be selected again to return to its fan settings.
+            var active = (int)mode.Id == _index && !HasYieldedFans(state);
             _useMode.IsEnabled = !active && can && _app.Online && !_dirty;
             _useMode.Content = active ? S.Active : !can ? S.OnlyAC : S.Activate;
             _useMode.ToolTip = _dirty ? S.SaveFirst : null;
@@ -232,6 +247,16 @@ public sealed partial class SettingsWindow : Window
             indicator.Text = running ? S.Running : rule.ExecutablePath == null ? S.Pending : Path.GetFileName(rule.ExecutablePath);
             indicator.Foreground = Ui.Brush(running ? "Good" : "Muted");
         }
+    }
+
+    private static bool HasYieldedFans(Status state) => state.Warning == Locale.Neutral(nameof(S.FanYielded));
+
+    // The limit is shown only while it can be active.
+    private static string RtxTemperature(Status state, Telemetry sensors)
+    {
+        var temperature = Ui.Degrees(sensors.GpuTemperatureC);
+        var limit = state.Config.Modes[state.Decision.EffectiveMode].GpuTemperatureLimitC;
+        return limit == 0 || state.OnBattery || HasYieldedFans(state) ? temperature : $"{temperature} / {limit}°";
     }
 
     private void Head(string title, string description, FrameworkElement? extra = null, ModeView? mode = null)
@@ -262,13 +287,20 @@ public sealed partial class SettingsWindow : Window
         label.Children.Add(Ui.Text(name));
         if (hint.Length > 0) label.Children.Add(Ui.Text(hint, 12, "Muted"));
         panel.Children.Add(label);
-        Page.Children.Add(new Border
+        AddSection(panel);
+    }
+
+    private Border AddSection(UIElement content)
+    {
+        var section = new Border
         {
             MinHeight = 55,
             BorderThickness = new(0, 0, 0, 1),
             BorderBrush = Ui.Brush("Line"),
-            Child = panel
-        });
+            Child = content
+        };
+        Page.Children.Add(section);
+        return section;
     }
 
     private Button Footer(string name, string icon, RoutedEventHandler handler, bool primary = false)

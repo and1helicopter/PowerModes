@@ -199,18 +199,27 @@ internal sealed class LegionGraphics : IGraphicsHardware
     public EjectResult TryEjectSleepingRtx()
     {
         if (_rtxId == null || CM_Locate_DevNodeW(out var node, _rtxId, 0) != 0) return EjectResult.Unavailable;
-        byte[] data = new byte[56];
+        byte[] data = new byte[4];
         uint size = 4;
         if (CM_Get_DevNode_Registry_PropertyW(node, 0x10, out _, data, ref size, 0) != 0 ||
             size != 4 || (BitConverter.ToUInt32(data) & 6) != 6) return EjectResult.Unavailable; // ejectable and removable
-        size = (uint)data.Length;
-        if (CM_Get_DevNode_Registry_PropertyW(node, 0x1F, out _, data, ref size, 0) != 0 ||
-            size < 8) return EjectResult.Unavailable;
-        var power = BitConverter.ToUInt32(data, 4); // CM_POWER_DATA.PD_MostRecentPowerState
+        var power = ReadPowerState(node);
         if (power != 4) return power is 1 or 2 or 3 ? EjectResult.WaitingForSleep : EjectResult.Unavailable;
         // Windows can veto removal. Never disable the device or terminate a process.
         return CM_Request_Device_EjectW(node, out _, new StringBuilder(512), 512, 0) == 0
             ? EjectResult.Requested : EjectResult.Rejected;
+    }
+
+    // Reads the power state Windows last recorded. Does not query or wake the GPU.
+    public bool IsRtxAwake() => _rtxId != null && CM_Locate_DevNodeW(out var node, _rtxId, 0) == 0 && ReadPowerState(node) == 1;
+
+    // Returns the device power state, 1 for D0 to 4 for D3, or null when Windows does not report it.
+    private static uint? ReadPowerState(uint node)
+    {
+        var data = new byte[56];
+        var size = (uint)data.Length;
+        return CM_Get_DevNode_Registry_PropertyW(node, 0x1F, out _, data, ref size, 0) == 0 && size >= 8
+            ? BitConverter.ToUInt32(data, 4) : null; // CM_POWER_DATA.PD_MostRecentPowerState
     }
 
     [DllImport("cfgmgr32.dll", ExactSpelling = true, CharSet = CharSet.Unicode)]

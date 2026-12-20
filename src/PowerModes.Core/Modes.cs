@@ -9,7 +9,10 @@ public sealed record ModeSettings(
     int PeakWatts,
     bool BoostEnabled,
     int MaximumFrequencyMhz,
-    bool AllowedOnBattery)
+    bool AllowedOnBattery,
+    FanMode Fan = FanMode.Auto,
+    int[]? FanCurve = null,
+    int GpuTemperatureLimitC = 0)
 {
     public static IReadOnlyDictionary<PowerMode, ModeSettings> Defaults { get; } = new Dictionary<PowerMode, ModeSettings>
     {
@@ -30,7 +33,14 @@ public sealed record ModeSettings(
             throw new ArgumentOutOfRangeException(nameof(MaximumFrequencyMhz));
         if ((mode == PowerMode.Max && AllowedOnBattery) || (mode == PowerMode.Idle && !AllowedOnBattery))
             throw new ArgumentException("От батареи «Простой» доступен всегда, а «Максимальный» недоступен.");
+        Core.FanCurve.Validate(Fan, FanCurve);
+        if (GpuTemperatureLimitC != 0 && (!mode.UsesRtx() || GpuTemperatureLimitC is < 75 or > 87))
+            throw new ArgumentOutOfRangeException(nameof(GpuTemperatureLimitC));
     }
+
+    // The generated record equality compares the curve array by reference.
+    public bool HasSameCooling(ModeSettings other) => Fan == other.Fan
+        && GpuTemperatureLimitC == other.GpuTemperatureLimitC && Core.FanCurve.Same(FanCurve, other.FanCurve);
 }
 
 public sealed record AppRule(string Name, string? ExecutablePath, PowerMode Mode, GpuPreference Gpu, string? ImageName = null)
@@ -144,6 +154,8 @@ public sealed class ModeSession
 
 public static class ModeEngine
 {
+    public static bool UsesRtx(this PowerMode mode) => mode is PowerMode.Game or PowerMode.Max;
+
     public static ModeDecision Resolve(PowerMode manual, IReadOnlyCollection<PowerMode> activeRules,
         bool onBattery, IReadOnlyDictionary<PowerMode, ModeSettings> settings,
         PowerMode? temporaryOverride = null)

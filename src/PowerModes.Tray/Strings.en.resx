@@ -188,4 +188,47 @@
   <data name="GpuWaiting" xml:space="preserve"><value>Waiting for the RTX 4060 to sleep before disconnecting it automatically.</value></data>
   <data name="GpuEjectRejected" xml:space="preserve"><value>Windows rejected the RTX 4060 eject request. The service will retry.</value></data>
   <data name="GpuProcess" xml:space="preserve"><value>{0} is currently using the RTX 4060.</value></data>
+  <data name="GpuLimit" xml:space="preserve"><value>RTX temperature limit</value></data>
+  <data name="GpuLimitHint" xml:space="preserve"><value>75–87 °C or 0 to leave unchanged · AC only</value></data>
+  <data name="BadGpuLimit" xml:space="preserve"><value>Enter 0 or 75–87 °C</value></data>
+  <data name="Fans" xml:space="preserve"><value>Fans</value></data>
+  <data name="FansHint" xml:space="preserve"><value>AC only. Lenovo controls the fans on battery</value></data>
+  <data name="FanAuto" xml:space="preserve"><value>Auto</value></data>
+  <data name="FanCustom" xml:space="preserve"><value>Custom curve</value></data>
+  <data name="FanMaximum" xml:space="preserve"><value>Maximum</value></data>
+  <data name="FanCurve" xml:space="preserve"><value>Fan curve</value></data>
+  <data name="FanCurveHint" xml:space="preserve"><value>Fan speed up to the CPU / RTX temperature shown</value></data>
+  <data name="FanPoint" xml:space="preserve"><value>Up to {0} °C CPU, {1} °C RTX</value></data>
+  <data name="FanPointSpeed" xml:space="preserve"><value>{0} RPM</value></data>
+  <data name="FanSpeedUnit" xml:space="preserve"><value>RPM</value></data>
+  <data name="FanSpeeds" xml:space="preserve"><value>Fans · {0} / {1} RPM</value></data>
+  <data name="FanUnsupported" xml:space="preserve"><value>Fan control is not supported on this model or BIOS version.</value></data>
+  <data name="FanFailed" xml:space="preserve"><value>Could not apply the fan settings. Control was returned to Lenovo.</value></data>
+  <data name="FanAdapter" xml:space="preserve"><value>Lenovo did not enable Custom mode. Check that the original power adapter is connected.</value></data>
+  <data name="FanRestoreFailed" xml:space="preserve"><value>Could not restore the previous Lenovo mode. Switch modes with Fn+Q.</value></data>
+  <data name="FanYielded" xml:space="preserve"><value>The Lenovo mode chosen with Fn+Q is active. Select a PowerModes mode again to return to your fan settings.</value></data>
+  <data name="Statistics" xml:space="preserve"><value>Statistics</value></data>
+  <data name="StatisticsHint" xml:space="preserve"><value>Gaming and Maximum are always recorded, other modes only while the panel or settings are open. RTX data exists only in these two modes while the card is busy.</value></data>
+  <data name="StatisticsPeriod" xml:space="preserve"><value>Period</value></data>
+  <data name="PeriodMinutes" xml:space="preserve"><value>10 minutes</value></data>
+  <data name="PeriodHour" xml:space="preserve"><value>Hour</value></data>
+  <data name="PeriodDay" xml:space="preserve"><value>Day</value></data>
+  <data name="PeriodWeek" xml:space="preserve"><value>Week</value></data>
+  <data name="PowerChart" xml:space="preserve"><value>Power, W</value></data>
+  <data name="FrequencyChart" xml:space="preserve"><value>Frequency, MHz</value></data>
+  <data name="StatAverage" xml:space="preserve"><value>Average</value></data>
+  <data name="StatMinimum" xml:space="preserve"><value>Minimum</value></data>
+  <data name="StatMaximum" xml:space="preserve"><value>Maximum</value></data>
+  <data name="StatCovered" xml:space="preserve"><value>Data covers</value></data>
+  <data name="NoData" xml:space="preserve"><value>no data</value></data>
+  <data name="StatisticsEmpty" xml:space="preserve"><value>No data for this period</value></data>
+  <data name="StatisticsNvidiaOff" xml:space="preserve"><value>RTX data is not recorded: the NVIDIA check was not confirmed during installation (-NvidiaGateVerified switch).</value></data>
+  <data name="StatisticsReadFailed" xml:space="preserve"><value>Some data could not be read.</value></data>
+  <data name="StatisticsWriteFailed" xml:space="preserve"><value>Cannot save statistics to disk. Check the free space.</value></data>
+  <data name="StatReadout" xml:space="preserve"><value>{0} · CPU {1} · RTX {2}</value></data>
+  <data name="StatRange" xml:space="preserve"><value>{0} {1} ({2}–{3})</value></data>
+  <data name="DurationSeconds" xml:space="preserve"><value>{0} s</value></data>
+  <data name="DurationMinutes" xml:space="preserve"><value>{0} min</value></data>
+  <data name="DurationHours" xml:space="preserve"><value>{0} h {1} min</value></data>
+  <data name="ChartHelp" xml:space="preserve"><value>Left and right arrows select a time</value></data>
 </root>

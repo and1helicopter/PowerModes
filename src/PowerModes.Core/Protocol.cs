@@ -66,15 +66,26 @@ public sealed record Configuration(IReadOnlyDictionary<PowerMode, ModeSettings> 
 }
 
 public sealed record Request(string Operation, PowerMode? Mode = null, ModeSettings? Settings = null,
-    AppRule[]? Rules = null, BehaviorSettings? Behavior = null, bool Sensors = false);
+    AppRule[]? Rules = null, BehaviorSettings? Behavior = null, bool Sensors = false,
+    // CPU readings only, without any Lenovo call. Used for background recording.
+    bool CpuSensors = false);
 
 public sealed record Telemetry(int? CpuTemperatureC = null, int? CpuWatts = null, int? CpuMhz = null,
-    bool? NvidiaActive = null, int? GpuTemperatureC = null, int? VramTemperatureC = null, int? GpuWatts = null)
+    bool? NvidiaActive = null, int? GpuTemperatureC = null, int? VramTemperatureC = null, int? GpuWatts = null,
+    int? Fan1Rpm = null, int? Fan2Rpm = null, int? GpuMhz = null)
 {
-    public Telemetry WithGpu(bool? active, Func<(int? Gpu, int? Memory, int? Power)> read)
+    // Keeps the firmware RTX temperature when NVML gives none.
+    public Telemetry WithGpu(bool? active, Func<(int? Gpu, int? Memory, int? Power, int? Mhz)> read)
     {
-        var (gpu, memory, power) = active == true ? read() : (null, null, active == false ? 0 : (int?)null);
-        return this with { NvidiaActive = active, GpuTemperatureC = gpu, VramTemperatureC = memory, GpuWatts = power };
+        var (gpu, memory, power, mhz) = active == true ? read() : (null, null, active == false ? 0 : (int?)null, null);
+        return this with
+        {
+            NvidiaActive = active,
+            GpuTemperatureC = gpu ?? GpuTemperatureC,
+            VramTemperatureC = memory,
+            GpuWatts = power,
+            GpuMhz = mhz
+        };
     }
 }
 

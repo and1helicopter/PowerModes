@@ -36,16 +36,20 @@ internal sealed record GpuReadings(int? Load = null, long? Dedicated = null, lon
     };
 
     public string? NvidiaLabel(Telemetry sensors) => NvidiaPresent == false ? S.GpuDetached :
-        sensors.NvidiaActive == false ? S.Asleep :
+        sensors is { NvidiaActive: false, GpuTemperatureC: null } ? S.Asleep :
         sensors is { NvidiaActive: true, GpuTemperatureC: null } ? S.GpuBusy : null;
 }
 
 internal sealed class GpuSensors
 {
+    private const int GraphicsClock = 0; // NVML_CLOCK_GRAPHICS
     private Dictionary<string, long> _last = new(StringComparer.OrdinalIgnoreCase);
     private long _when;
     private int _busySamples;
     private string? _nvidia;
+
+    // Written by the installer once the owner has verified that NVML lets the card sleep.
+    internal static bool IsApproved => File.Exists(Path.Combine(AppContext.BaseDirectory, "nvidia-approved.flag"));
 
     // Never initialize NVML on a sleeping card. A memory allocation alone does not prove activity.
     public (Telemetry Sensors, GpuReadings Readings) Sample(Telemetry cpu, PowerMode mode)
@@ -82,7 +86,7 @@ internal sealed class GpuSensors
             }
             _busySamples = work >= 100_000 ? _busySamples + 1 : 0;
             if (_busySamples == 0) return (cpu.WithGpu(false, Read), readings);
-            if (_busySamples < 2 || !File.Exists(Path.Combine(AppContext.BaseDirectory, "nvidia-approved.flag")))
+            if (_busySamples < 2 || !IsApproved)
                 return (cpu with { NvidiaActive = true }, readings);
             return (cpu.WithGpu(true, Read), readings);
         }
@@ -162,7 +166,7 @@ internal sealed class GpuSensors
         return (amd, nvidia, nvidia == null ? amdCapacity : nvidiaCapacity);
     }
 
-    private static (int?, int?, int?) Read()
+    private static (int?, int?, int?, int?) Read()
     {
         if (nvmlInit_v2() != 0) return default;
         try
@@ -170,10 +174,11 @@ internal sealed class GpuSensors
             if (nvmlDeviceGetHandleByIndex_v2(0, out var gpu) != 0) return default;
             int? core = nvmlDeviceGetTemperature(gpu, 0, out var t) == 0 ? (int)t : null;
             int? power = nvmlDeviceGetPowerUsage(gpu, out var mw) == 0 ? (int)Math.Round(mw / 1000.0) : null;
+            int? mhz = nvmlDeviceGetClockInfo(gpu, GraphicsClock, out var clock) == 0 ? (int)clock : null;
             var memory = new Field { Id = 82 };
             int? vram = nvmlDeviceGetFieldValues(gpu, 1, ref memory) == 0 && memory.Error == 0
                 && memory.Type == 1 && (uint)memory.Value is > 0 and < 150 ? (int)memory.Value : null;
-            return (core, vram, power);
+            return (core, vram, power, mhz);
         }
         finally { nvmlShutdown(); }
     }
@@ -191,5 +196,6 @@ internal sealed class GpuSensors
     [DllImport("nvml.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)] private static extern int nvmlDeviceGetHandleByIndex_v2(int index, out nint gpu);
     [DllImport("nvml.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)] private static extern int nvmlDeviceGetTemperature(nint gpu, int sensor, out uint value);
     [DllImport("nvml.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)] private static extern int nvmlDeviceGetPowerUsage(nint gpu, out uint value);
+    [DllImport("nvml.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)] private static extern int nvmlDeviceGetClockInfo(nint gpu, int type, out uint mhz);
     [DllImport("nvml.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)] private static extern int nvmlDeviceGetFieldValues(nint gpu, int count, ref Field field);
 }
