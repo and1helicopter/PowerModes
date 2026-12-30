@@ -11,6 +11,7 @@ namespace PowerModes.Tray;
 
 public partial class App : Application
 {
+    private static readonly string TrayTitle = $"PowerModes v{typeof(App).Assembly.GetName().Version}";
     private MainWindow _flyout = null!;
     private SettingsWindow? _settings;
     private ToastWindow? _toast;
@@ -287,7 +288,7 @@ public partial class App : Application
             _iconMode = mode.Id;
             old?.Dispose();
         }
-        var text = Online ? $"PowerModes · {mode.Name}\n{ModeView.Limits(State.Config.Modes[mode.Id])}" : $"PowerModes · {S.Offline}";
+        var text = Online ? $"{TrayTitle} · {mode.Name}\n{ModeView.Limits(State.Config.Modes[mode.Id])}" : $"{TrayTitle} · {S.Offline}";
         _icon.Text = text + (_preview ? "\n" + S.Simulation : "");
     }
 
