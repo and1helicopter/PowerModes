@@ -13,8 +13,8 @@ public sealed class ControllerTests : IDisposable
     private EnvironmentState _env = new(false, [], "boot-1");
     private int _reads;
     private long _now;
-    private const string Hades = @"D:\Games\Hades.exe";
-    private const string Cyberpunk = @"E:\GOG\Cyberpunk2077.exe";
+    private const string Editor = @"D:\Apps\Editor.exe";
+    private const string Renderer = @"E:\Apps\Renderer.exe";
     public ControllerTests() => _app = new(_file, _applier, true);
 
     private Task<Status> Tick(Request? request = null) => _app.UpdateAsync(request, _env,
@@ -30,16 +30,21 @@ public sealed class ControllerTests : IDisposable
     public async Task Rule_highest_then_override_survives_restart_and_new_processes_until_last_exit()
     {
         await Pick(Light);
-        _env = _env with { Paths = [Hades, Cyberpunk] };
+        await Tick(new("saveRules", Rules: [
+            new("Editor", null, Medium, GpuPreference.Integrated, "Editor.exe"),
+            new("Renderer", Renderer, Game, GpuPreference.Nvidia),
+            new("Viewer", null, Medium, GpuPreference.Unchanged, "Viewer.exe")
+        ]));
+        _env = _env with { Paths = [Editor, Renderer] };
         var state = await Tick();
         Assert.Equal(Game, state.Decision.EffectiveMode);
-        Assert.Contains("Cyberpunk2077.exe", state.Decision.Reason);
-        Assert.Contains(state.Config.Rules, r => r.Name == "Hades" && r.ExecutablePath == Hades);
+        Assert.Contains("Renderer.exe", state.Decision.Reason);
+        Assert.Contains(state.Config.Rules, r => r.Name == "Editor" && r.ExecutablePath == Editor);
         Assert.Equal(Idle, (await Pick(Idle)).Decision.EffectiveMode);
         _app = new(_file, _applier, true);
-        _env = _env with { Paths = [Hades, "Yuzu.exe"] };
+        _env = _env with { Paths = [Editor, "Viewer.exe"] };
         Assert.Equal(Idle, (await Tick()).Decision.EffectiveMode);
-        _env = _env with { Paths = ["Yuzu.exe"] };
+        _env = _env with { Paths = ["Viewer.exe"] };
         Assert.Equal(Idle, (await Tick()).Decision.EffectiveMode);
         _env = _env with { Paths = [] };
         Assert.Equal(Light, (await Tick()).Decision.EffectiveMode);
@@ -49,7 +54,8 @@ public sealed class ControllerTests : IDisposable
     public async Task Manual_max_override_on_battery_does_not_replace_the_pre_rule_manual_mode()
     {
         await Pick(Light);
-        _env = _env with { Paths = [Hades] };
+        await Tick(new("saveRules", Rules: [new("Editor", Editor, Medium, GpuPreference.Unchanged)]));
+        _env = _env with { Paths = [Editor] };
         Assert.Equal(Max, (await Pick(Max)).Decision.EffectiveMode);
         _env = _env with { OnBattery = true };
         Assert.Equal(Game, (await Tick()).Decision.EffectiveMode);
@@ -63,9 +69,9 @@ public sealed class ControllerTests : IDisposable
     public async Task Rule_max_is_capped_only_on_battery_and_custom_exclusions_apply()
     {
         await Pick(Light);
-        await Tick(new("saveRules", Rules: [new("Game", Cyberpunk, Max, GpuPreference.Nvidia)]));
+        await Tick(new("saveRules", Rules: [new("Game", Renderer, Max, GpuPreference.Nvidia)]));
         await Tick(new("saveModeSettings", Game, ModeSettings.Defaults[Game] with { AllowedOnBattery = false }));
-        _env = _env with { OnBattery = true, Paths = [Cyberpunk] };
+        _env = _env with { OnBattery = true, Paths = [Renderer] };
         Assert.Equal(Medium, (await Tick()).Decision.EffectiveMode);
         await Assert.ThrowsAsync<ArgumentException>(() => Pick(Game));
         await Assert.ThrowsAsync<ArgumentException>(() => Pick(Max));
@@ -165,17 +171,73 @@ public sealed class ControllerTests : IDisposable
     }
 
     [Fact]
-    public void All_games_are_seeded_pending_and_per_app_preferences_preserve_other_settings()
+    public void Per_app_preferences_preserve_other_settings()
     {
-        var config = Configuration.Fresh();
-        config.Validate();
-        Assert.Equal(48, config.Rules.Length);
-        Assert.Equal(22, config.Rules.Count(r => r.Mode == Medium && r.Gpu == GpuPreference.Integrated));
-        Assert.Equal(26, config.Rules.Count(r => r.Mode == Game && r.Gpu == GpuPreference.Nvidia));
-        Assert.All(config.Rules, rule => Assert.Null(rule.ExecutablePath));
         Assert.Equal("Other=3;GpuPreference=2;", GpuTokens.Merge("GpuPreference=1;Other=3;", GpuPreference.Nvidia));
         Assert.Equal("Token=1;", GpuTokens.Merge("Token=1;", GpuPreference.Unchanged));
         Assert.Null(GpuTokens.Merge(null, GpuPreference.Unchanged));
+    }
+
+    [Fact]
+    public async Task Only_saved_rules_affect_modes_and_deleting_the_last_rule_survives_restart()
+    {
+        var fresh = Configuration.Fresh();
+        fresh.Validate();
+        Assert.Empty(fresh.Rules);
+        Assert.Empty(AppRuleMatcher.ProcessNames(fresh.Rules));
+        _env = _env with { Paths = [Renderer] };
+        Assert.Equal(Medium, (await Pick(Medium)).Decision.EffectiveMode);
+        Assert.Empty((await Tick()).Running);
+
+        AppRule rule = new("My app", Renderer, Game, GpuPreference.Nvidia);
+        var started = await Tick(new("saveRules", Rules: [rule]));
+        Assert.Equal(Game, started.Decision.EffectiveMode);
+        Assert.Contains(Renderer, started.Running);
+        _app = new(_file, _applier, true);
+        Assert.Equal(rule, Assert.Single((await Tick()).Config.Rules));
+        Assert.Equal(Game, (await Tick()).Decision.EffectiveMode);
+        Assert.Equal(Light, (await Tick(new("saveRules", Rules: [rule with { Mode = Light }]))).Decision.EffectiveMode);
+
+        var cleared = await Tick(new("saveRules", Rules: []));
+        Assert.Empty(cleared.Running);
+        Assert.Equal(Medium, cleared.Decision.EffectiveMode);
+        _app = new(_file, _applier, true);
+        Assert.Empty((await Tick()).Config.Rules);
+        Assert.Equal(Medium, (await Tick()).Decision.EffectiveMode);
+    }
+
+    [Fact]
+    public async Task Same_filename_in_different_folders_follows_the_configured_paths()
+    {
+        const string other = @"E:\Other\Editor.exe";
+        AppRule first = new("First", Editor, Medium, GpuPreference.Integrated);
+        AppRule second = new("Second", other, Game, GpuPreference.Nvidia);
+        await Tick(new("saveRules", Rules: [first, second]));
+        _env = _env with { Paths = [Editor, other] };
+        Assert.Equal(Game, (await Tick()).Decision.EffectiveMode);
+        _env = _env with { Paths = [Editor] };
+        Assert.Equal(Medium, (await Tick()).Decision.EffectiveMode);
+        _env = _env with { Paths = [other] };
+        Assert.Equal(Idle, (await Tick(new("saveRules", Rules: [first]))).Decision.EffectiveMode);
+    }
+
+    [Fact]
+    public async Task Older_filename_rules_are_loaded_from_settings_and_learn_the_actual_path()
+    {
+        AppRule pending = new("Unrelated display name", null, Medium, GpuPreference.Unchanged, "editor.exe");
+        await Tick(new("saveRules", Rules: [pending]));
+        _app = new(_file, _applier, true);
+        var config = (await Tick()).Config;
+        Assert.Equal(pending, Assert.Single(config.Rules));
+        Assert.True(AppRuleMatcher.ProcessNames(config.Rules).SetEquals(["Editor.exe"]));
+        _env = _env with { Paths = [Editor] };
+        Assert.Equal(Medium, (await Tick()).Decision.EffectiveMode);
+        var saved = Assert.Single(Storage.Load(_file)!.Config.Rules);
+        Assert.Equal(pending with { ExecutablePath = Editor, MatchByName = true }, saved);
+        _app = new(_file, _applier, true);
+        _env = _env with { Paths = [@"D:\Apps\Alternative\Editor.exe"] };
+        Assert.Equal(Medium, (await Tick()).Decision.EffectiveMode);
+        Assert.Equal(Idle, (await Tick(new("saveRules", Rules: [saved with { MatchByName = false }]))).Decision.EffectiveMode);
     }
 
     [Fact]

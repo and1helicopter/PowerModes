@@ -55,8 +55,7 @@ public partial class App
                 Graphics = GpuReadings.Preview(true);
                 State = State with
                 {
-                    Decision = new(PowerMode.Light, PowerMode.Game, "из-за Cyberpunk2077.exe"),
-                    Running = ["Cyberpunk 2077"],
+                    Decision = new(PowerMode.Light, PowerMode.Game, "Выбран вручную"),
                     Sensors = new(74, 48, 3800, true, 68, 72, 95, 4400, 4300)
                 };
                 menu.Refresh();
@@ -196,9 +195,9 @@ public sealed partial class SettingsWindow
         if (Title != "PowerModes — Settings" || !_dirty || _pending != 5 || _readMode!().Temperature != "" || Feedback.Text != S.Unsaved)
             throw new InvalidOperationException("Mode draft or discard prompt lost.");
         Click(Actions.Children.OfType<Button>().Single(button => button.Tag is "discard"));
-        Find<TextBox>(Page).Single().Text = "Cyberpunk";
+        Find<TextBox>(Page).Single().Text = "sample";
         Click(Russian);
-        if (_index != 5 || Find<TextBox>(Page).Single().Text != "Cyberpunk")
+        if (_index != 5 || Find<TextBox>(Page).Single().Text != "sample")
             throw new InvalidOperationException("Profile filter lost.");
         _filter = "";
         Navigate(6);

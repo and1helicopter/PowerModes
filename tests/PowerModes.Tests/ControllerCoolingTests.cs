@@ -8,7 +8,7 @@ namespace PowerModes.Tests;
 // The cooling step inside the service controller, with fake fans, fake graphics and no real waits.
 public sealed class ControllerCoolingTests : IDisposable
 {
-    private const string Cyberpunk = @"E:\GOG\Cyberpunk2077.exe";
+    private const string Renderer = @"E:\Apps\Renderer.exe";
     private static readonly int[] Raised = [1, 2, 3, 4, 5, 6, 8, 9, 10, 10];
     private static readonly ModeSettings Curved = Curve(Game);
 
@@ -235,13 +235,14 @@ public sealed class ControllerCoolingTests : IDisposable
     [Fact]
     public async Task Yielded_ends_when_a_rule_changes_the_mode()
     {
+        await Tick(new("saveRules", Rules: [new("Renderer", Renderer, Game, GpuPreference.Unchanged)]));
         await Save(Medium, Curve(Medium));
         await Save(Game, Curved);
         await Pick(Medium);
         _fans.PressFnQ(LenovoFirmware.Quiet);
         await Run(10);
         _fans.Forget();
-        _env = _env with { Paths = [Cyberpunk] };
+        _env = _env with { Paths = [Renderer] };
         Assert.Equal(Game, (await Tick()).Decision.EffectiveMode);
         AssertEntered();
 

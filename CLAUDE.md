@@ -12,9 +12,11 @@ Personal Windows 11 desktop app for one Lenovo Legion with a Ryzen 7 7840H, Rade
 - Never activate NVIDIA just to see if it is active. Leave NVML opt-in behind a verified gate. Do not use nvidia-smi in QA.
 - No commit, push or PR without an explicit request. Avoid shared stashes across worktrees.
 
+- Define games and applications only in user settings. Keep the default rule list empty and matching independent of application titles, executable names and launchers.
+
 ## Work map
 
-1. PowerModes.Core owns ModeEngine, ModeSession, configuration, GameLibrary, FanCurve, usage statistics, validation, GPU tokens, wire contracts and the UXTU plan.
+1. PowerModes.Core owns ModeEngine, ModeSession, configuration, AppRuleMatcher, FanCurve, usage statistics, validation, GPU tokens, wire contracts and the UXTU plan.
 2. PowerModes.Service owns the serial pipe loop, atomic settings, observation of processes and power, CPU sensor reads, enforcement and hardware boundaries. Cooling.cs holds the fan state machine and the simulated fans. LegionFans.cs is the only file that calls the Lenovo fan interface.
 3. PowerModes.Tray owns all UI, single-instance activation, keyboard registration, GPU sensors, usage recording, user preferences and autostart. UsageRecorder.cs records power and frequency, also in the background in Game and Max, and StatisticsPage.cs with UsageChart.cs shows them. Use Graphite.xaml for control styling, Icons.cs for symbols and Strings.resx / Strings.en.resx for UI text.
 4. PowerModes.Tests exercises the pure model and simulated Controller. RenderChecks is a Debug-only offline WPF render command.

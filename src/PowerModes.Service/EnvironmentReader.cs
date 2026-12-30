@@ -58,7 +58,7 @@ internal sealed class EnvironmentReader(string? previewFile) : IDisposable
 
     private static string[] ReadProcesses(IEnumerable<AppRule> rules)
     {
-        var names = rules.Select(r => r.FileName).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var names = AppRuleMatcher.ProcessNames(rules);
         if (names.Count == 0) return [];
         List<string> found = [];
         foreach (var process in Process.GetProcesses())

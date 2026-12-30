@@ -33,7 +33,7 @@ public sealed record BehaviorSettings(bool StartWithWindows, PowerMode ModeAfter
 public sealed record Configuration(IReadOnlyDictionary<PowerMode, ModeSettings> Modes,
     AppRule[] Rules, BehaviorSettings Behavior)
 {
-    public static Configuration Fresh() => new(ModeSettings.Defaults, GameLibrary.Create(), new(true, PowerMode.Idle, true));
+    public static Configuration Fresh() => new(ModeSettings.Defaults, [], new(true, PowerMode.Idle, true));
 
     public void Validate()
     {

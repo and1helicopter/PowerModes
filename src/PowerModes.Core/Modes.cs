@@ -1,5 +1,7 @@
 ﻿namespace PowerModes.Core;
 
+using System.Text.Json.Serialization;
+
 public enum PowerMode { Idle, Light, Medium, Game, Max }
 public enum GpuPreference { Unchanged, Integrated, Nvidia }
 
@@ -45,6 +47,9 @@ public sealed record ModeSettings(
 
 public sealed record AppRule(string Name, string? ExecutablePath, PowerMode Mode, GpuPreference Gpu, string? ImageName = null)
 {
+    // Preserve name matching after learning a path for the GPU preference.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool MatchByName { get; init; }
     public string? FileName => Path.GetFileName(ExecutablePath) ?? ImageName;
 }
 public sealed record ModeDecision(PowerMode ManualMode, PowerMode EffectiveMode, string Reason);
@@ -71,6 +76,9 @@ public sealed class SimulatedModeApplier : IModeApplier
 
 public static class AppRuleMatcher
 {
+    public static HashSet<string> ProcessNames(IEnumerable<AppRule> rules) =>
+        rules.Select(rule => rule.FileName).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
+
     public static IReadOnlyList<AppRule> Match(IEnumerable<AppRule> rules, IEnumerable<string> runningPaths)
     {
         var candidates = rules.ToArray();
@@ -83,7 +91,11 @@ public static class AppRuleMatcher
         if (string.IsNullOrWhiteSpace(processPath)) return null;
         if (rules.FirstOrDefault(r => string.Equals(r.ExecutablePath, processPath, compare)) is { } exact) return exact;
         var file = Path.GetFileName(processPath);
-        var matches = rules.Where(r => string.Equals(r.FileName, file, compare)).Take(2).ToArray();
+        // An explicit path must not match another installation with the same file name.
+        // Older settings can contain a file name alone until the service learns its path.
+        var nameOnly = string.Equals(file, processPath, compare);
+        var matches = rules.Where(r => (nameOnly || r.ExecutablePath == null || r.MatchByName) &&
+            string.Equals(r.FileName, file, compare)).Take(2).ToArray();
         return matches.Length == 1 ? matches[0] : null;
     }
 }

@@ -131,7 +131,7 @@ public sealed class Controller
             if (match is { ExecutablePath: null })
             {
                 var updated = (AppRule[])rules.Clone();
-                updated[Array.IndexOf(rules, match)] = match with { ExecutablePath = path };
+                updated[Array.IndexOf(rules, match)] = match with { ExecutablePath = path, MatchByName = true };
                 rules = updated;
             }
         }

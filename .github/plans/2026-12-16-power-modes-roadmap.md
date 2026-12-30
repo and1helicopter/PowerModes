@@ -1,6 +1,7 @@
 # PowerModes progress
 
 - [x] Core model, dry-run server and original tests.
+- [x] Keep all application rules in settings. Start empty, preserve existing rules and restore the manual mode on exit.
 - [x] Restore the agreed RU tray designs, telemetry strip, profile editing, settings, app rules, hotkeys and notifications. Apply Kartograf's Graphite styling.
 - [x] Connect tray and service via validated JSON. Persist settings and manual mode. Handle app priority, overrides, sleep, boot, battery and reapply.
 - [x] Add isolated simulation fixtures, controller tests, offline WPF renders and preview launcher.

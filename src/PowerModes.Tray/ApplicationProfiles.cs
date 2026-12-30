@@ -46,7 +46,8 @@ public sealed partial class SettingsWindow
                 var name = Ui.Action(new DockPanel { Children = { icon, text } }, async (_, _) => await Browse(rule), "Plain");
                 name.Padding = new(2, 2, 5, 2);
                 name.HorizontalContentAlignment = HorizontalAlignment.Stretch;
-                name.ToolTip = (rule.ExecutablePath ?? rule.FileName ?? rule.Name) + "\n" + S.ClickExe;
+                name.ToolTip = (rule.ExecutablePath ?? rule.FileName ?? rule.Name) + "\n" +
+                    (rule.MatchByName || rule.ExecutablePath == null ? S.MatchNameHint : S.ClickExe);
                 Ui.Label(name, Locale.Format(S.BrowseFor, rule.Name));
                 var mode = Ui.Choose(rule.Mode, 156);
                 var gpu = new ComboBox { Width = 125, ItemsSource = Gpus, SelectedIndex = (int)rule.Gpu };
@@ -72,7 +73,7 @@ public sealed partial class SettingsWindow
             }
             if (table.Children.Count == 0)
             {
-                var empty = Ui.Text(S.NoApps, 14, "Muted");
+                var empty = Ui.Text(_shownRules.Length == 0 ? S.NoRules : S.NoApps, 14, "Muted");
                 empty.Margin = new(0, 32, 0, 0);
                 table.Children.Add(empty);
             }
@@ -82,7 +83,7 @@ public sealed partial class SettingsWindow
         search.TextChanged += (_, _) => { Populate(); Refresh(); Scroller.ScrollToTop(); };
         Scroller.ScrollToVerticalOffset(_scroll);
         _scroll = 0;
-        Notice(S.BindHint);
+        if (_shownRules.Length > 0) Notice(S.BindHint);
         Footer(S.Browse, Icons.Folder, async (_, _) => await Browse(null));
         Footer(S.FromRunning, Icons.AddApp, async (_, _) =>
         {
@@ -115,13 +116,19 @@ public sealed partial class SettingsWindow
     private async Task Add(string path, AppRule? selected)
     {
         if (!Configuration.IsLocalExecutable(path)) { Notice(S.LocalExe, "Danger"); return; }
-        if (_shownRules.Any(r => string.Equals(r.ExecutablePath, path, StringComparison.OrdinalIgnoreCase)))
+        if (_shownRules.Any(r => r != selected && string.Equals(r.ExecutablePath, path, StringComparison.OrdinalIgnoreCase)))
         {
             Notice(S.AlreadyAdded, "Accent");
             return;
         }
-        selected ??= _shownRules.FirstOrDefault(r => r.ExecutablePath == null && string.Equals(r.ImageName, Path.GetFileName(path), StringComparison.OrdinalIgnoreCase));
-        if (selected != null) await Replace(selected, selected with { ExecutablePath = path, ImageName = Path.GetFileName(path) });
+        if (selected == null && AppRuleMatcher.MatchOne(_shownRules, path) is { ExecutablePath: null } pending)
+            selected = pending;
+        if (selected != null) await Replace(selected, selected with
+        {
+            ExecutablePath = path,
+            ImageName = Path.GetFileName(path),
+            MatchByName = false
+        });
         else
         {
             _filter = "";

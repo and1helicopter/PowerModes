@@ -19,18 +19,18 @@ Double-click **Start-Preview.cmd**. It uses the local published build if present
 - Left-click the numbered icon for five mode tiles, live state and settings. Right-click for quick selection, settings and exit.
 - Click a mode in the settings sidebar to edit it. «Включить» (Activate) selects it. «Сохранить» (Save) applies the profile immediately when active. Reset only affects that page.
 - Each mode has a color and a distinct symbol. The application list shows a local executable’s icon when available and a gamepad otherwise.
-- Click a game title to bind or replace its executable. Rules can also be added from a running process or a local .exe. Mode and GPU changes in the list save immediately. The initial 48 rules include executable hints, which may differ by store or game version. A full path is learned on a match. Graphics preferences affect the next launch of an app.
+- Manage all rules in **Settings → Apps**. A new configuration starts empty. Choose an .exe or a running application, then set its mode and GPU. Click an app name to change the executable. Existing rules survive upgrades. Older rules defined by file name can match multiple installations until you select a specific path. GPU preferences apply on the next launch.
 - Ctrl+Alt+Ё cycles from the effective mode. The physical key is below Esc. Change the chord on the hotkeys page. Windows must expose a distinct Fn event before Fn+Ё can be supported.
 - Closing settings leaves the tray running. Exit removes the tray and hotkey. The service keeps the selected mode. To end the preview worker separately, end the PowerModes.Service.exe process whose command line includes --dry-run in Task Manager.
 
 **Симуляция** (Simulation) uses separate settings, simulated readings, simulated fans and a simulated CPU adapter. It never opens the Lenovo interface and does not write Windows startup entries, GPU preferences, drivers, services, UXTU or power settings. Profiles and hotkeys work locally. Real process names and the Windows power source drive the preview unless overridden. A simulated mode change does not imply a change in reported temperature.
 
-Preview files are under %LOCALAPPDATA%\PowerModes\Preview. The service stores settings.json atomically. Preview changes.log lists planned startup and GPU actions. To exercise sensors and lifecycle transitions, edit dry-run-state.json while running. An example follows.
+Preview files are under %LOCALAPPDATA%\PowerModes\Preview. The service stores settings.json atomically. Preview changes.log lists planned startup and GPU actions. To exercise sensors and lifecycle transitions, edit dry-run-state.json while running. To test automatic switching, add a rule in Apps and put the same executable path in runningPaths.
 
 ~~~json
 {
   "onBattery": false,
-  "runningPaths": ["D:\\Games\\Cyberpunk2077.exe"],
+  "runningPaths": ["D:\\Apps\\Example.exe"],
   "boot": "preview-1",
   "resume": 0,
   "reset": 0,

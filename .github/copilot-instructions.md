@@ -8,7 +8,7 @@ Read [CLAUDE.md](../CLAUDE.md), [README](../README.md) and [conventions](archite
 | Fan levels, curve limits and validation | src/PowerModes.Core/FanCurve.cs |
 | Usage samples, periods, buckets, gaps and statistics | src/PowerModes.Core/Usage.cs |
 | IPC records, GPU tokens, settings validation | src/PowerModes.Core/Protocol.cs |
-| Initial 48 rules | src/PowerModes.Core/GameLibrary.cs |
+| Application rules from settings only | src/PowerModes.Core/Protocol.cs and Modes.cs |
 | Service startup, ACL and requests | src/PowerModes.Service/Program.cs |
 | Apply, persistence and lifetime | src/PowerModes.Service/Controller.cs |
 | Processes, previews, CPU and boot | src/PowerModes.Service/EnvironmentReader.cs |

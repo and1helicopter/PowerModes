@@ -139,6 +139,7 @@
   <data name="Mode" xml:space="preserve"><value>Режим</value></data>
   <data name="Gpu" xml:space="preserve"><value>Видеокарта</value></data>
   <data name="ClickExe" xml:space="preserve"><value>Нажмите, чтобы выбрать файл .exe</value></data>
+  <data name="MatchNameHint" xml:space="preserve"><value>Правило действует по имени файла. Выберите .exe, чтобы закрепить конкретный путь.</value></data>
   <data name="BrowseFor" xml:space="preserve"><value>Выбрать файл для {0}</value></data>
   <data name="AppMode" xml:space="preserve"><value>Режим для {0}</value></data>
   <data name="AppGpu" xml:space="preserve"><value>Видеокарта для {0}</value></data>
@@ -146,6 +147,7 @@
   <data name="Deleted" xml:space="preserve"><value>Удалено</value></data>
   <data name="DeleteProfile" xml:space="preserve"><value>Удалить профиль</value></data>
   <data name="NoApps" xml:space="preserve"><value>Нет подходящих приложений</value></data>
+  <data name="NoRules" xml:space="preserve"><value>Правил пока нет. Выберите файл .exe или запущенное приложение.</value></data>
   <data name="BindHint" xml:space="preserve"><value>Нажмите на название, чтобы указать .exe</value></data>
   <data name="Browse" xml:space="preserve"><value>Выбрать .exe</value></data>
   <data name="FromRunning" xml:space="preserve"><value>Из запущенных</value></data>
