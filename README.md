@@ -99,7 +99,7 @@ The command refuses a folder that already has recorded files.
 
 ## Build and verify
 
-Hover over the tray icon to see the running version. All projects share a four-part version (`major.minor.build.revision`) defined in [Directory.Build.props](Directory.Build.props). For each release, update `Version` there once and publish the tray and service together. The first release is `0.0.0.1`. For a small fix, increment the last number to `0.0.0.2`.
+The running version appears in the Settings header and in the tray icon tooltip. For each release, update `Version` and the displayed `InformationalVersion` in [Directory.Build.props](Directory.Build.props), then publish the tray and service together.
 
 ~~~powershell
 dotnet build PowerModes.slnx -warnaserror

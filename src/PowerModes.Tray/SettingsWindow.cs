@@ -25,6 +25,7 @@ public sealed partial class SettingsWindow : Window
     public SettingsWindow(App app)
     {
         InitializeComponent();
+        VersionLabel.Text = App.DisplayVersion;
         _app = app;
         _online = app.Online;
         BuildChrome();

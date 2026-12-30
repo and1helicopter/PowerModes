@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO.Pipes;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Text;
@@ -11,7 +12,10 @@ namespace PowerModes.Tray;
 
 public partial class App : Application
 {
-    private static readonly string TrayTitle = $"PowerModes v{typeof(App).Assembly.GetName().Version}";
+    internal static string DisplayVersion { get; } =
+        typeof(App).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+        ?? typeof(App).Assembly.GetName().Version?.ToString() ?? "";
+    private static readonly string TrayTitle = $"PowerModes v{DisplayVersion}";
     private MainWindow _flyout = null!;
     private SettingsWindow? _settings;
     private ToastWindow? _toast;

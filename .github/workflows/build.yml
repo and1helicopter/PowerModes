@@ -2,6 +2,8 @@ name: Build PowerModes
 
 on:
   workflow_dispatch:
+  release:
+    types: [published]
 
 permissions:
   contents: read
@@ -30,3 +32,23 @@ jobs:
           name: PowerModes-Windows
           path: publish/PowerModes/
           if-no-files-found: error
+
+  release:
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: PowerModes-Windows
+          path: release
+
+      - name: Create release archive
+        run: Compress-Archive -Path release/Tray, release/Service -DestinationPath PowerModes-Windows.zip
+
+      - name: Upload release archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload --repo $env:GITHUB_REPOSITORY -- $env:GITHUB_REF_NAME PowerModes-Windows.zip

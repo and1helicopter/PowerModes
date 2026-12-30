@@ -13,6 +13,7 @@
             <Path Data="M14,1 L3,15 L11,15 L9,25 L22,10 L14,10 Z" Stroke="{StaticResource Accent}" StrokeThickness="1.8" StrokeLineJoin="Round"/>
           </Viewbox>
           <TextBlock Text="PowerModes" Margin="9,0,0,0" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
+          <TextBlock x:Name="VersionLabel" Margin="9,0,0,0" FontSize="12" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
           <Border Width="1" Background="{StaticResource Line}" Height="19" Margin="16,0"/>
           <TextBlock x:Name="SettingsTitle" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
         </StackPanel>
